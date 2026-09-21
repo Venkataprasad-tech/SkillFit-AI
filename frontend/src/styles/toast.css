@@ -1,0 +1,132 @@
+/* ============================================================
+   SkillFit AI Toast
+   ============================================================ */
+
+
+.Toastify__toast-container {
+  z-index: 99999;
+}
+
+
+.Toastify__toast-container--top-right {
+  top: 22px;
+
+  right: 22px;
+
+  width: 360px;
+
+  padding: 0;
+}
+
+
+.skillfit-toast {
+  min-height: 66px;
+
+  margin-bottom: 12px;
+
+  padding: 0 18px;
+
+  display: flex;
+  align-items: center;
+
+  border-radius: 16px;
+
+  border:
+    1px solid
+    rgba(126, 246, 211, 0.20);
+
+  background:
+    linear-gradient(
+      135deg,
+      rgba(15, 24, 46, 0.96),
+      rgba(10, 17, 32, 0.96)
+    );
+
+  color: #ffffff;
+
+  box-shadow:
+    0 20px 55px
+    rgba(0, 0, 0, 0.38),
+
+    0 0 30px
+    rgba(93, 124, 255, 0.10);
+
+  backdrop-filter:
+    blur(20px);
+
+  overflow: hidden;
+
+  position: relative;
+}
+
+
+.skillfit-toast::before {
+  content: "";
+
+  position: absolute;
+
+  left: 0;
+  top: 0;
+  bottom: 0;
+
+  width: 3px;
+
+  background:
+    linear-gradient(
+      180deg,
+      #7ef6d3,
+      #5d7cff,
+      #9c6cff
+    );
+}
+
+
+.skillfit-toast__body {
+  margin: 0;
+
+  padding: 0;
+
+  font-size: 14px;
+
+  font-weight: 600;
+
+  letter-spacing: 0.01em;
+}
+
+
+.skillfit-toast .Toastify__close-button {
+  color:
+    rgba(255, 255, 255, 0.55);
+
+  opacity: 1;
+}
+
+
+.skillfit-toast .Toastify__close-button:hover {
+  color: #ffffff;
+}
+
+
+.skillfit-toast.Toastify__toast--success {
+  border-color:
+    rgba(126, 246, 211, 0.25);
+}
+
+
+.skillfit-toast.Toastify__toast--error {
+  border-color:
+    rgba(255, 105, 135, 0.25);
+}
+
+
+@media (max-width: 600px) {
+
+  .Toastify__toast-container--top-right {
+    top: 14px;
+    right: 14px;
+
+    width:
+      calc(100vw - 28px);
+  }
+
+}

@@ -1,0 +1,2171 @@
+/* =========================================================
+   SKILLFIT AI
+   AUTH PAGE
+   ========================================================= */
+
+
+/* =========================================================
+   PAGE
+   ========================================================= */
+
+.sf-auth-page {
+  position: relative;
+
+  min-height: 100svh;
+
+  overflow: hidden;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  padding: 30px;
+
+  background:
+    #050811;
+
+  color:
+    #f6f7ff;
+
+  font-family:
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+
+  isolation: isolate;
+}
+
+
+/* =========================================================
+   AMBIENT LIGHT
+   ========================================================= */
+
+.sf-auth-orb {
+  position: absolute;
+
+  border-radius: 50%;
+
+  pointer-events: none;
+
+  filter:
+    blur(100px);
+
+  z-index: -5;
+
+  opacity: 0.42;
+
+  will-change:
+    transform;
+}
+
+
+.sf-auth-orb--blue {
+  width: 520px;
+  height: 520px;
+
+  left: -250px;
+  top: 80px;
+
+  background:
+    rgba(55, 82, 240, 0.19);
+
+  animation:
+    sfBlueFloat
+    18s
+    ease-in-out
+    infinite;
+}
+
+
+.sf-auth-orb--purple {
+  width: 460px;
+  height: 460px;
+
+  right: -210px;
+  top: 330px;
+
+  background:
+    rgba(164, 71, 244, 0.16);
+
+  animation:
+    sfPurpleFloat
+    21s
+    ease-in-out
+    infinite;
+}
+
+
+.sf-auth-orb--cyan {
+  width: 280px;
+  height: 280px;
+
+  left: 42%;
+  bottom: -170px;
+
+  background:
+    rgba(52, 210, 227, 0.06);
+
+  animation:
+    sfCyanFloat
+    17s
+    ease-in-out
+    infinite;
+}
+
+
+@keyframes sfBlueFloat {
+
+  0%,
+  100% {
+    transform:
+      translate3d(0, 0, 0)
+      scale(1);
+  }
+
+  50% {
+    transform:
+      translate3d(32px, -24px, 0)
+      scale(1.07);
+  }
+}
+
+
+@keyframes sfPurpleFloat {
+
+  0%,
+  100% {
+    transform:
+      translate3d(0, 0, 0)
+      scale(1);
+  }
+
+  50% {
+    transform:
+      translate3d(-25px, 25px, 0)
+      scale(1.06);
+  }
+}
+
+
+@keyframes sfCyanFloat {
+
+  0%,
+  100% {
+    transform:
+      translate3d(0, 0, 0);
+  }
+
+  50% {
+    transform:
+      translate3d(-18px, -20px, 0);
+  }
+}
+
+
+/* =========================================================
+   GRID
+   ========================================================= */
+
+.sf-auth-grid {
+  position: absolute;
+
+  inset: 0;
+
+  z-index: -4;
+
+  pointer-events: none;
+
+  opacity: 0.10;
+
+  background-image:
+    linear-gradient(
+      rgba(255,255,255,0.035) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      rgba(255,255,255,0.035) 1px,
+      transparent 1px
+    );
+
+  background-size:
+    46px 46px;
+
+  mask-image:
+    radial-gradient(
+      ellipse at center,
+      black 0%,
+      rgba(0,0,0,0.65) 48%,
+      transparent 86%
+    );
+
+  animation:
+    sfGridMove
+    32s
+    linear
+    infinite;
+}
+
+
+@keyframes sfGridMove {
+
+  from {
+    background-position:
+      0 0,
+      0 0;
+  }
+
+  to {
+    background-position:
+      46px 46px,
+      46px 46px;
+  }
+}
+
+
+/* =========================================================
+   NOISE
+   ========================================================= */
+
+.sf-auth-noise {
+  position: absolute;
+
+  inset: 0;
+
+  z-index: -3;
+
+  pointer-events: none;
+
+  opacity: 0.03;
+
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='.7'/%3E%3C/svg%3E");
+}
+
+
+/* =========================================================
+   PARTICLES
+   ========================================================= */
+
+.sf-auth-particles {
+  position:
+    absolute;
+
+  inset:
+    0;
+
+  z-index:
+    -2;
+
+  pointer-events:
+    none;
+}
+
+
+.sf-auth-particles span {
+  position:
+    absolute;
+
+  width:
+    3px;
+
+  height:
+    3px;
+
+  border-radius:
+    50%;
+
+  background:
+    rgba(123, 145, 255, 0.70);
+
+  box-shadow:
+    0 0 13px
+    rgba(112, 137, 255, 0.80);
+
+  animation:
+    sfParticle
+    var(--particle-speed)
+    ease-in-out
+    infinite;
+}
+
+
+.sf-auth-particles span:nth-child(1) {
+  left: 13%;
+  top: 23%;
+  --particle-speed: 11s;
+}
+
+
+.sf-auth-particles span:nth-child(2) {
+  left: 24%;
+  top: 71%;
+  --particle-speed: 15s;
+}
+
+
+.sf-auth-particles span:nth-child(3) {
+  left: 42%;
+  top: 17%;
+  --particle-speed: 12s;
+}
+
+
+.sf-auth-particles span:nth-child(4) {
+  left: 65%;
+  top: 26%;
+  --particle-speed: 14s;
+}
+
+
+.sf-auth-particles span:nth-child(5) {
+  left: 78%;
+  top: 66%;
+  --particle-speed: 17s;
+}
+
+
+.sf-auth-particles span:nth-child(6) {
+  left: 89%;
+  top: 30%;
+  --particle-speed: 13s;
+}
+
+
+@keyframes sfParticle {
+
+  0%,
+  100% {
+    opacity: 0.12;
+
+    transform:
+      translate3d(0,0,0);
+  }
+
+  50% {
+    opacity: 0.80;
+
+    transform:
+      translate3d(0,-20px,0);
+  }
+}
+
+
+/* =========================================================
+   LOGO
+   ========================================================= */
+
+.sf-auth-logo {
+  position: absolute;
+
+  left: 32px;
+
+  top: 24px;
+
+  z-index: 20;
+
+  display:
+    flex;
+
+  align-items:
+    center;
+
+  gap:
+    10px;
+
+  text-decoration:
+    none;
+
+  color:
+    #f6f7ff;
+}
+
+
+.sf-auth-logo__dots {
+  display:
+    flex;
+
+  align-items:
+    center;
+
+  gap:
+    4px;
+}
+
+
+.sf-auth-dot {
+  width:
+    9px;
+
+  height:
+    9px;
+
+  border-radius:
+    50%;
+}
+
+
+.sf-auth-dot--blue {
+  background:
+    #6d86ff;
+
+  box-shadow:
+    0 0 12px
+    rgba(109,134,255,0.5);
+}
+
+
+.sf-auth-dot--cyan {
+  background:
+    #63decf;
+
+  box-shadow:
+    0 0 12px
+    rgba(99,222,207,0.45);
+}
+
+
+.sf-auth-logo__text {
+  font-size:
+    24px;
+
+  font-weight:
+    850;
+
+  letter-spacing:
+    -1.1px;
+}
+
+
+.sf-auth-logo__text span {
+  background:
+    linear-gradient(
+      90deg,
+      #7190ff,
+      #a16aff,
+      #67dfe1
+    );
+
+  -webkit-background-clip:
+    text;
+
+  background-clip:
+    text;
+
+  color:
+    transparent;
+}
+
+
+/* =========================================================
+   AUTH CONTAINER
+   ========================================================= */
+
+.sf-auth-container {
+  position:
+    relative;
+
+  width:
+    min(920px, 100%);
+
+  height:
+    min(690px, calc(100svh - 90px));
+
+  min-height:
+    580px;
+
+  overflow:
+    hidden;
+
+  border:
+    1px solid
+    rgba(139,151,198,0.13);
+
+  border-radius:
+    30px;
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(17,24,42,0.91),
+      rgba(7,11,22,0.96)
+    );
+
+  box-shadow:
+    inset 0 1px 0
+      rgba(255,255,255,0.03),
+    0 30px 100px
+      rgba(0,0,0,0.45);
+
+  backdrop-filter:
+    blur(20px);
+
+  animation:
+    sfAuthReveal
+    700ms
+    cubic-bezier(.22,1,.36,1)
+    both;
+}
+
+
+@keyframes sfAuthReveal {
+
+  from {
+    opacity:
+      0;
+
+    transform:
+      translateY(18px)
+      scale(0.985);
+
+    filter:
+      blur(5px);
+  }
+
+  to {
+    opacity:
+      1;
+
+    transform:
+      translateY(0)
+      scale(1);
+
+    filter:
+      blur(0);
+  }
+}
+
+
+/* =========================================================
+   FORM CONTAINER
+   ========================================================= */
+
+.sf-form-container {
+  position:
+    absolute;
+
+  top:
+    0;
+
+  height:
+    100%;
+
+  transition:
+    transform
+    620ms
+    cubic-bezier(
+      .4,
+      0,
+      .2,
+      1
+    ),
+
+    opacity
+    400ms
+    ease;
+}
+
+
+.sf-sign-in {
+  left:
+    0;
+
+  width:
+    50%;
+
+  z-index:
+    2;
+}
+
+
+.sf-auth-container.active
+.sf-sign-in {
+  transform:
+    translateX(100%);
+}
+
+
+.sf-sign-up {
+  left:
+    0;
+
+  width:
+    50%;
+
+  opacity:
+    0;
+
+  z-index:
+    1;
+}
+
+
+.sf-auth-container.active
+.sf-sign-up {
+  transform:
+    translateX(100%);
+
+  opacity:
+    1;
+
+  z-index:
+    5;
+}
+
+
+/* =========================================================
+   FORMS
+   ========================================================= */
+
+.sf-form-container form {
+  width:
+    100%;
+
+  height:
+    100%;
+
+  display:
+    flex;
+
+  flex-direction:
+    column;
+
+  justify-content:
+    center;
+
+  padding:
+    36px 48px;
+
+  background:
+    rgba(11,16,29,0.84);
+}
+
+
+/* =========================================================
+   HEADINGS
+   ========================================================= */
+
+.sf-form-heading {
+  text-align:
+    center;
+
+  margin-bottom:
+    20px;
+}
+
+
+.sf-form-heading h1 {
+  margin:
+    0;
+
+  font-size:
+    37px;
+
+  line-height:
+    1;
+
+  font-weight:
+    850;
+
+  letter-spacing:
+    -2px;
+}
+
+
+.sf-form-heading span {
+  display:
+    block;
+
+  margin-top:
+    8px;
+
+  color:
+    rgba(165,178,211,0.55);
+
+  font-size:
+    11px;
+
+  letter-spacing:
+    0.1px;
+}
+
+
+/* =========================================================
+   ERROR
+   ========================================================= */
+
+.sf-auth-error {
+  width:
+    100%;
+
+  margin:
+    0 0 11px;
+
+  padding:
+    9px 11px;
+
+  border:
+    1px solid
+    rgba(255,91,119,0.23);
+
+  border-radius:
+    10px;
+
+  background:
+    rgba(255,91,119,0.06);
+
+  color:
+    rgba(255,160,175,0.92);
+
+  font-size:
+    9px;
+
+  text-align:
+    center;
+}
+
+
+/* =========================================================
+   INPUT
+   ========================================================= */
+
+.sf-input-wrapper {
+  position:
+    relative;
+
+  width:
+    100%;
+
+  margin:
+    7px 0;
+}
+
+
+.sf-input-icon {
+  position:
+    absolute;
+
+  left:
+    14px;
+
+  top:
+    50%;
+
+  transform:
+    translateY(-50%);
+
+  width:
+    18px;
+
+  height:
+    18px;
+
+  color:
+    rgba(119,136,181,0.70);
+
+  pointer-events:
+    none;
+
+  z-index:
+    2;
+}
+
+
+.sf-input-wrapper input,
+.sf-input-wrapper select {
+  width:
+    100%;
+
+  height:
+    48px;
+
+  padding:
+    0 42px 0 44px;
+
+  border:
+    1px solid
+    rgba(131,145,188,0.11);
+
+  border-radius:
+    12px;
+
+  outline:
+    none;
+
+  background:
+    rgba(26,33,57,0.86);
+
+  color:
+    rgba(239,243,255,0.94);
+
+  font-size:
+    11px;
+
+  transition:
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    transform 220ms ease;
+}
+
+
+.sf-input-wrapper input::placeholder {
+  color:
+    rgba(132,144,177,0.55);
+}
+
+
+.sf-input-wrapper input:focus,
+.sf-input-wrapper select:focus {
+  border-color:
+    rgba(107,132,255,0.55);
+
+  box-shadow:
+    0 0 0 3px
+      rgba(88,113,255,0.08),
+
+    0 0 24px
+      rgba(68,87,187,0.08);
+}
+
+
+.sf-input-wrapper input:hover,
+.sf-input-wrapper select:hover {
+  border-color:
+    rgba(124,141,191,0.22);
+}
+
+
+/* =========================================================
+   SELECT
+   ========================================================= */
+
+.sf-select-wrapper select {
+  appearance:
+    none;
+
+  cursor:
+    pointer;
+
+  padding-right:
+    39px;
+}
+
+
+.sf-select-wrapper select option {
+  background:
+    #151c31;
+
+  color:
+    #f1f4ff;
+}
+
+
+.sf-select-icon {
+  position:
+    absolute;
+
+  right:
+    13px;
+
+  top:
+    50%;
+
+  transform:
+    translateY(-50%);
+
+  width:
+    16px;
+
+  height:
+    16px;
+
+  color:
+    rgba(153,165,195,0.5);
+
+  pointer-events:
+    none;
+}
+
+
+/* =========================================================
+   PASSWORD
+   ========================================================= */
+
+.sf-password-toggle {
+  position:
+    absolute;
+
+  top:
+    50%;
+
+  right:
+    8px;
+
+  transform:
+    translateY(-50%);
+
+  width:
+    34px;
+
+  height:
+    34px;
+
+  display:
+    grid;
+
+  place-items:
+    center;
+
+  padding:
+    0;
+
+  border:
+    0;
+
+  border-radius:
+    50%;
+
+  background:
+    transparent;
+
+  color:
+    rgba(146,158,190,0.45);
+
+  cursor:
+    pointer;
+
+  transition:
+    color 180ms ease,
+    background 180ms ease;
+}
+
+
+.sf-password-toggle:hover {
+  color:
+    #7794ff;
+
+  background:
+    rgba(106,127,255,0.07);
+}
+
+
+.sf-password-toggle svg {
+  width:
+    17px;
+
+  height:
+    17px;
+}
+
+
+/* =========================================================
+   FORGOT
+   ========================================================= */
+
+.sf-forgot {
+  align-self:
+    flex-end;
+
+  margin:
+    4px 0 1px;
+
+  padding:
+    0;
+
+  border:
+    0;
+
+  background:
+    transparent;
+
+  color:
+    #7190ff;
+
+  font-size:
+    9px;
+
+  cursor:
+    pointer;
+
+  transition:
+    color 180ms ease;
+}
+
+
+.sf-forgot:hover {
+  color:
+    #a47bff;
+}
+
+
+/* =========================================================
+   MAIN BUTTON
+   ========================================================= */
+
+.sf-auth-action {
+  width:
+    fit-content;
+
+  min-width:
+    142px;
+
+  min-height:
+    46px;
+
+  margin:
+    13px auto 0;
+
+  display:
+    flex;
+
+  align-items:
+    center;
+
+  justify-content:
+    center;
+
+  gap:
+    8px;
+
+  padding:
+    0 24px;
+
+  border:
+    1px solid
+    rgba(106,135,255,0.62);
+
+  border-radius:
+    999px;
+
+  background:
+    linear-gradient(
+      135deg,
+      rgba(91,120,255,0.95),
+      rgba(145,86,255,0.94)
+    );
+
+  color:
+    #ffffff;
+
+  font-size:
+    12px;
+
+  font-weight:
+    750;
+
+  cursor:
+    pointer;
+
+  box-shadow:
+    0 12px 30px
+      rgba(72,89,201,0.18);
+
+  transition:
+    transform 200ms ease,
+    box-shadow 200ms ease,
+    filter 200ms ease;
+}
+
+
+.sf-auth-action:hover:not(:disabled) {
+  transform:
+    translateY(-2px);
+
+  box-shadow:
+    0 16px 38px
+      rgba(74,91,208,0.28);
+
+  filter:
+    brightness(1.05);
+}
+
+
+.sf-auth-action:active:not(:disabled) {
+  transform:
+    scale(0.97);
+}
+
+
+.sf-auth-action:disabled {
+  cursor:
+    not-allowed;
+
+  opacity:
+    0.6;
+}
+
+
+/* =========================================================
+   DIVIDER
+   ========================================================= */
+
+.sf-divider {
+  width:
+    100%;
+
+  display:
+    flex;
+
+  align-items:
+    center;
+
+  gap:
+    10px;
+
+  margin:
+    19px 0 10px;
+}
+
+
+.sf-divider span {
+  flex:
+    1;
+
+  height:
+    1px;
+
+  background:
+    rgba(127,140,181,0.11);
+}
+
+
+.sf-divider p {
+  margin:
+    0;
+
+  color:
+    rgba(132,145,180,0.42);
+
+  font-size:
+    9px;
+
+  letter-spacing:
+    1px;
+}
+
+
+/* =========================================================
+   GOOGLE
+   ========================================================= */
+
+.sf-google-button {
+  width:
+    100%;
+
+  min-height:
+    46px;
+
+  display:
+    flex;
+
+  align-items:
+    center;
+
+  justify-content:
+    center;
+
+  gap:
+    10px;
+
+  border:
+    1px solid
+    rgba(132,146,191,0.14);
+
+  border-radius:
+    999px;
+
+  background:
+    rgba(28,35,59,0.70);
+
+  color:
+    rgba(239,242,252,0.88);
+
+  font-size:
+    11px;
+
+  font-weight:
+    600;
+
+  cursor:
+    pointer;
+
+  transition:
+    transform 200ms ease,
+    border-color 200ms ease,
+    background 200ms ease;
+}
+
+
+.sf-google-button:hover {
+  transform:
+    translateY(-2px);
+
+  border-color:
+    rgba(123,144,210,0.30);
+
+  background:
+    rgba(32,40,66,0.82);
+}
+
+
+.sf-google-icon {
+  width:
+    22px;
+
+  height:
+    22px;
+
+  display:
+    grid;
+
+  place-items:
+    center;
+
+  border-radius:
+    50%;
+
+  background:
+    #ffffff;
+
+  color:
+    #4285f4;
+
+  font-size:
+    12px;
+
+  font-weight:
+    850;
+}
+
+
+/* =========================================================
+   SIGNUP GRID
+   ========================================================= */
+
+.sf-signup-grid {
+  display:
+    grid;
+
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+
+  gap:
+    1px 9px;
+}
+
+
+/* =========================================================
+   TOGGLE
+   ========================================================= */
+
+.sf-toggle-container {
+  position:
+    absolute;
+
+  top:
+    0;
+
+  left:
+    50%;
+
+  width:
+    50%;
+
+  height:
+    100%;
+
+  overflow:
+    hidden;
+
+  z-index:
+    1000;
+
+  border-radius:
+    390px 0 0 390px;
+
+  transition:
+    transform
+    620ms
+    cubic-bezier(
+      .4,
+      0,
+      .2,
+      1
+    ),
+
+    border-radius
+    620ms
+    cubic-bezier(
+      .4,
+      0,
+      .2,
+      1
+    );
+}
+
+
+.sf-auth-container.active
+.sf-toggle-container {
+  transform:
+    translateX(-100%);
+
+  border-radius:
+    0 390px 390px 0;
+}
+
+
+.sf-toggle {
+  position:
+    relative;
+
+  left:
+    -100%;
+
+  width:
+    200%;
+
+  height:
+    100%;
+
+  background:
+    linear-gradient(
+      135deg,
+      #11182e 0%,
+      #1a244b 45%,
+      #202955 72%,
+      #121a34 100%
+    );
+
+  border:
+    1px solid
+    rgba(108,129,201,0.12);
+
+  box-shadow:
+    inset 0 0 70px
+      rgba(93,111,221,0.08);
+
+  transition:
+    transform
+    620ms
+    cubic-bezier(
+      .4,
+      0,
+      .2,
+      1
+    );
+}
+
+
+.sf-auth-container.active
+.sf-toggle {
+  transform:
+    translateX(50%);
+}
+
+
+/* =========================================================
+   CURVED GLOW INSIDE TOGGLE
+   ========================================================= */
+
+.sf-toggle::before {
+  content:
+    "";
+
+  position:
+    absolute;
+
+  width:
+    430px;
+
+  height:
+    430px;
+
+  border-radius:
+    50%;
+
+  top:
+    50%;
+
+  left:
+    50%;
+
+  transform:
+    translate(
+      -50%,
+      -50%
+    );
+
+  background:
+    radial-gradient(
+      circle,
+      rgba(99,125,255,0.14)
+      0%,
+
+      rgba(92,115,240,0.07)
+      42%,
+
+      transparent
+      72%
+    );
+
+  filter:
+    blur(4px);
+
+  pointer-events:
+    none;
+}
+
+
+/* =========================================================
+   TOGGLE PANELS
+   ========================================================= */
+
+.sf-toggle-panel {
+  position:
+    absolute;
+
+  width:
+    50%;
+
+  height:
+    100%;
+
+  display:
+    flex;
+
+  align-items:
+    center;
+
+  justify-content:
+    center;
+
+  flex-direction:
+    column;
+
+  padding:
+    45px;
+
+  text-align:
+    center;
+
+  gap:
+    13px;
+}
+
+
+.sf-toggle-panel h2 {
+  margin:
+    0;
+
+  font-size:
+    36px;
+
+  line-height:
+    1;
+
+  font-weight:
+    850;
+
+  letter-spacing:
+    -1.8px;
+}
+
+
+.sf-toggle-panel p {
+  max-width:
+    390px;
+
+  margin:
+    0;
+
+  color:
+    rgba(186,195,224,0.68);
+
+  font-size:
+    12px;
+
+  line-height:
+    1.7;
+}
+
+
+.sf-toggle-icon {
+  width:
+    51px;
+
+  height:
+    51px;
+
+  display:
+    grid;
+
+  place-items:
+    center;
+
+  border:
+    1px solid
+    rgba(119,142,255,0.21);
+
+  border-radius:
+    16px;
+
+  background:
+    rgba(92,118,255,0.10);
+
+  color:
+    #809aff;
+
+  box-shadow:
+    0 0 30px
+      rgba(73,91,216,0.11);
+}
+
+
+/* =========================================================
+   OUTLINE BUTTON
+   ========================================================= */
+
+.sf-outline-action {
+  display:
+    flex;
+
+  align-items:
+    center;
+
+  justify-content:
+    center;
+
+  gap:
+    8px;
+
+  min-width:
+    130px;
+
+  min-height:
+    45px;
+
+  margin-top:
+    5px;
+
+  padding:
+    0 20px;
+
+  border:
+    1px solid
+    rgba(110,140,255,0.72);
+
+  border-radius:
+    999px;
+
+  background:
+    rgba(8,13,27,0.20);
+
+  color:
+    #f2f4ff;
+
+  font-size:
+    11px;
+
+  font-weight:
+    700;
+
+  cursor:
+    pointer;
+
+  transition:
+    transform 200ms ease,
+    background 200ms ease,
+    box-shadow 200ms ease;
+}
+
+
+.sf-outline-action:hover {
+  transform:
+    translateY(-2px);
+
+  background:
+    rgba(83,107,231,0.10);
+
+  box-shadow:
+    0 0 24px
+      rgba(77,102,225,0.15);
+}
+
+
+.sf-toggle-left {
+  left:
+    0;
+
+  transform:
+    translateX(-200%);
+
+  transition:
+    transform
+    620ms
+    cubic-bezier(
+      .4,
+      0,
+      .2,
+      1
+    );
+}
+
+
+.sf-auth-container.active
+.sf-toggle-left {
+  transform:
+    translateX(0);
+}
+
+
+.sf-toggle-right {
+  right:
+    0;
+
+  transform:
+    translateX(0);
+
+  transition:
+    transform
+    620ms
+    cubic-bezier(
+      .4,
+      0,
+      .2,
+      1
+    );
+}
+
+
+.sf-auth-container.active
+.sf-toggle-right {
+  transform:
+    translateX(200%);
+}
+
+
+/* =========================================================
+   FOOTER
+   ========================================================= */
+
+.sf-auth-footer {
+  position:
+    absolute;
+
+  z-index:
+    8;
+
+  bottom:
+    18px;
+
+  left:
+    50%;
+
+  transform:
+    translateX(-50%);
+
+  display:
+    flex;
+
+  justify-content:
+    center;
+
+  align-items:
+    center;
+
+  gap:
+    7px;
+
+  width:
+    max-content;
+
+  max-width:
+    calc(100% - 30px);
+
+  color:
+    rgba(125,138,177,0.36);
+
+  font-size:
+    8px;
+
+  letter-spacing:
+    0.35px;
+
+  text-align:
+    center;
+}
+
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+@media (max-width: 900px) {
+
+  .sf-auth-page {
+    padding:
+      20px;
+  }
+
+
+  .sf-auth-container {
+    width:
+      min(900px, 100%);
+
+    height:
+      min(
+        670px,
+        calc(100svh - 75px)
+      );
+  }
+
+
+  .sf-form-container form {
+    padding:
+      30px;
+  }
+
+
+  .sf-form-heading h1 {
+    font-size:
+      33px;
+  }
+
+
+  .sf-toggle-panel {
+    padding:
+      30px;
+  }
+
+
+  .sf-toggle-panel h2 {
+    font-size:
+      31px;
+  }
+
+}
+
+
+/* =========================================================
+   MOBILE
+   ========================================================= */
+
+@media (max-width: 720px) {
+
+  .sf-auth-page {
+    min-height:
+      100svh;
+
+    overflow-y:
+      auto;
+
+    padding:
+      75px 12px 48px;
+
+    align-items:
+      flex-start;
+  }
+
+
+  .sf-auth-logo {
+    left:
+      20px;
+
+    top:
+      19px;
+  }
+
+
+  .sf-auth-logo__text {
+    font-size:
+      19px;
+  }
+
+
+  .sf-auth-container {
+    width:
+      100%;
+
+    height:
+      auto;
+
+    min-height:
+      730px;
+
+    overflow:
+      hidden;
+
+    border-radius:
+      23px;
+
+    display:
+      flex;
+
+    flex-direction:
+      column;
+  }
+
+
+  /* FORM AREA */
+
+  .sf-form-container {
+    position:
+      absolute;
+
+    left:
+      0;
+
+    width:
+      100%;
+
+    height:
+      60%;
+  }
+
+
+  .sf-sign-in {
+    top:
+      0;
+  }
+
+
+  .sf-sign-up {
+    top:
+      0;
+  }
+
+
+  .sf-auth-container.active
+  .sf-sign-in {
+    transform:
+      translateY(100%);
+  }
+
+
+  .sf-auth-container.active
+  .sf-sign-up {
+    transform:
+      translateY(0);
+
+    opacity:
+      1;
+  }
+
+
+  .sf-form-container form {
+    height:
+      100%;
+
+    padding:
+      27px 21px 24px;
+
+    overflow-y:
+      auto;
+  }
+
+
+  /* TOGGLE */
+
+  .sf-toggle-container {
+    left:
+      0;
+
+    top:
+      60%;
+
+    width:
+      100%;
+
+    height:
+      40%;
+
+    border-radius:
+      180px 180px 0 0;
+  }
+
+
+  .sf-auth-container.active
+  .sf-toggle-container {
+    transform:
+      translateY(0);
+
+    border-radius:
+      0 0 180px 180px;
+  }
+
+
+  .sf-toggle {
+    left:
+      0;
+
+    width:
+      100%;
+
+    height:
+      200%;
+  }
+
+
+  .sf-auth-container.active
+  .sf-toggle {
+    transform:
+      translateY(-50%);
+  }
+
+
+  .sf-toggle-panel {
+    width:
+      100%;
+
+    height:
+      50%;
+
+    padding:
+      18px 25px;
+  }
+
+
+  .sf-toggle-left {
+    top:
+      0;
+
+    transform:
+      translateY(-200%);
+  }
+
+
+  .sf-auth-container.active
+  .sf-toggle-left {
+    transform:
+      translateY(0);
+  }
+
+
+  .sf-toggle-right {
+    top:
+      50%;
+
+    bottom:
+      auto;
+
+    transform:
+      translateY(0);
+  }
+
+
+  .sf-auth-container.active
+  .sf-toggle-right {
+    transform:
+      translateY(200%);
+  }
+
+
+  .sf-toggle-icon {
+    width:
+      42px;
+
+    height:
+      42px;
+
+    border-radius:
+      13px;
+  }
+
+
+  .sf-toggle-panel h2 {
+    font-size:
+      26px;
+  }
+
+
+  .sf-toggle-panel p {
+    max-width:
+      350px;
+
+    font-size:
+      10px;
+  }
+
+
+  .sf-outline-action {
+    min-height:
+      39px;
+
+    min-width:
+      112px;
+
+    font-size:
+      10px;
+  }
+
+
+  /* SIGNUP */
+
+  .sf-signup-grid {
+    grid-template-columns:
+      1fr;
+
+    gap:
+      0;
+  }
+
+
+  .sf-form-heading {
+    margin-bottom:
+      13px;
+  }
+
+
+  .sf-form-heading h1 {
+    font-size:
+      28px;
+  }
+
+
+  .sf-form-heading span {
+    font-size:
+      9px;
+  }
+
+
+  .sf-input-wrapper {
+    margin:
+      5px 0;
+  }
+
+
+  .sf-input-wrapper input,
+  .sf-input-wrapper select {
+    height:
+      43px;
+
+    font-size:
+      10px;
+  }
+
+
+  .sf-auth-action {
+    min-height:
+      42px;
+
+    margin-top:
+      9px;
+
+    font-size:
+      10px;
+  }
+
+
+  .sf-divider {
+    margin:
+      12px 0 7px;
+  }
+
+
+  .sf-google-button {
+    min-height:
+      41px;
+
+    font-size:
+      10px;
+  }
+
+
+  .sf-auth-footer {
+    position:
+      relative;
+
+    bottom:
+      auto;
+
+    left:
+      auto;
+
+    transform:
+      none;
+
+    margin-top:
+      18px;
+  }
+
+}
+
+
+/* =========================================================
+   SMALL MOBILE
+   ========================================================= */
+
+@media (max-width: 420px) {
+
+  .sf-auth-page {
+    padding:
+      65px 8px 45px;
+  }
+
+
+  .sf-auth-container {
+    border-radius:
+      19px;
+
+    min-height:
+      710px;
+  }
+
+
+  .sf-form-container form {
+    padding:
+      22px 17px;
+  }
+
+
+  .sf-form-heading h1 {
+    font-size:
+      25px;
+  }
+
+
+  .sf-toggle-panel h2 {
+    font-size:
+      23px;
+  }
+
+
+  .sf-toggle-panel p {
+    font-size:
+      9px;
+  }
+
+
+  .sf-auth-logo__text {
+    font-size:
+      17px;
+  }
+
+}
+
+
+/* =========================================================
+   REDUCED MOTION
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation-duration:
+      0.01ms !important;
+
+    animation-iteration-count:
+      1 !important;
+
+    transition-duration:
+      0.01ms !important;
+  }
+}

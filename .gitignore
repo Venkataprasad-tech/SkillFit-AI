@@ -1,0 +1,143 @@
+# =========================================================
+# ENVIRONMENT / SECRETS
+# =========================================================
+
+.env
+.env.*
+!.env.example
+!.env.example.*
+*.env
+
+# Private keys / certificates
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# Service-account / credential files
+service-account*.json
+credentials*.json
+google-credentials*.json
+
+# Local secrets
+secrets/
+secret/
+.private/
+.private-keys/
+
+
+# =========================================================
+# NODE / FRONTEND
+# =========================================================
+
+node_modules/
+**/node_modules/
+
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+.npm/
+.yarn/
+.pnpm-store/
+
+dist/
+build/
+coverage/
+
+.vite/
+.cache/
+
+
+# =========================================================
+# PYTHON / BACKEND
+# =========================================================
+
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.pyo
+
+.venv/
+venv/
+env/
+ENV/
+
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+*.egg-info/
+.eggs/
+
+.pyre/
+.pytype/
+
+htmlcov/
+
+
+# =========================================================
+# DATABASE / LOCAL STORAGE
+# =========================================================
+
+*.db
+*.sqlite
+*.sqlite3
+
+storage/
+uploads/
+tmp/
+temp/
+
+
+# =========================================================
+# LOGS
+# =========================================================
+
+*.log
+logs/
+
+
+# =========================================================
+# IDE / EDITOR
+# =========================================================
+
+.vscode/
+.idea/
+*.iml
+
+# OS files
+.DS_Store
+Thumbs.db
+
+
+# =========================================================
+# ALEMBIC / LOCAL GENERATED FILES
+# =========================================================
+
+# Keep migration source files if you create them.
+# Only ignore local Alembic cache.
+alembic/__pycache__/
+alembic/versions/__pycache__/
+
+
+# =========================================================
+# TEST / LOCAL ARTIFACTS
+# =========================================================
+
+.pytest_cache/
+test-results/
+playwright-report/
+
+*.tmp
+*.temp
+
+
+# =========================================================
+# SECRET / LOCAL CONFIG FILES
+# =========================================================
+
+config.local.*
+settings.local.*
+local.config.*

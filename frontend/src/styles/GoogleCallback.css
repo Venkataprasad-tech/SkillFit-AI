@@ -1,0 +1,135 @@
+.google-callback-page {
+  min-height: 100vh;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  position: relative;
+  overflow: hidden;
+
+  background:
+    radial-gradient(
+      circle at 20% 20%,
+      rgba(93, 124, 255, 0.16),
+      transparent 35%
+    ),
+    radial-gradient(
+      circle at 80% 80%,
+      rgba(126, 246, 211, 0.10),
+      transparent 35%
+    ),
+    #070b16;
+}
+
+
+.google-callback-orb {
+  position: absolute;
+
+  width: 420px;
+  height: 420px;
+
+  border-radius: 50%;
+
+  background:
+    radial-gradient(
+      circle,
+      rgba(156, 108, 255, 0.20),
+      transparent 70%
+    );
+
+  filter: blur(10px);
+
+  animation: callbackFloat 6s ease-in-out infinite;
+}
+
+
+.google-callback-card {
+  position: relative;
+  z-index: 2;
+
+  width: min(430px, calc(100% - 40px));
+
+  padding: 42px 34px;
+
+  text-align: center;
+
+  border:
+    1px solid
+    rgba(255, 255, 255, 0.10);
+
+  border-radius: 24px;
+
+  background:
+    rgba(12, 17, 32, 0.72);
+
+  backdrop-filter: blur(20px);
+
+  box-shadow:
+    0 25px 80px
+    rgba(0, 0, 0, 0.35);
+}
+
+
+.google-callback-spinner {
+  width: 44px;
+  height: 44px;
+
+  margin: 0 auto 22px;
+
+  border-radius: 50%;
+
+  border:
+    3px solid
+    rgba(255, 255, 255, 0.10);
+
+  border-top-color:
+    #7ef6d3;
+
+  border-right-color:
+    #5d7cff;
+
+  animation:
+    callbackSpin 0.85s linear infinite;
+}
+
+
+.google-callback-card h1 {
+  margin: 0;
+
+  color: #ffffff;
+
+  font-size: 26px;
+  font-weight: 700;
+}
+
+
+.google-callback-card p {
+  margin-top: 10px;
+
+  color:
+    rgba(255, 255, 255, 0.60);
+
+  line-height: 1.6;
+
+  font-size: 14px;
+}
+
+
+@keyframes callbackSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+
+@keyframes callbackFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-18px);
+  }
+}
