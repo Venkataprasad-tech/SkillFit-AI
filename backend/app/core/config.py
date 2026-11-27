@@ -1,10 +1,14 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import AliasChoices, Field
 from pydantic_settings import (
     BaseSettings,
     SettingsConfigDict,
 )
+
+_BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
+_ENV_FILE = _BACKEND_DIR / ".env"
 
 
 class Settings(BaseSettings):
@@ -60,6 +64,36 @@ class Settings(BaseSettings):
         "http://localhost:5173"
     )
 
+    # Optional SMTP delivery. Result publishing still works without these
+    # values, but an administrator cannot send email until SMTP is configured.
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    smtp_from_email: str | None = None
+    smtp_from_name: str = "SkillFit AI Recruitment Team"
+    smtp_use_tls: bool = True
+
+
+    # ======================================================
+    # GROQ / LLM
+    # ======================================================
+
+    groq_api_key: str
+
+    groq_reasoning_model: str = "openai/gpt-oss-120b"
+
+    groq_fast_model: str = "openai/gpt-oss-20b"
+
+    groq_stt_model: str = "whisper-large-v3-turbo"
+
+    groq_vision_model: str = "qwen/qwen3.8-27b"
+    evaluation_answer_correctness_weight: float = 0.30
+    evaluation_technical_knowledge_weight: float = 0.25
+    evaluation_reasoning_weight: float = 0.25
+    evaluation_communication_weight: float = 0.10
+    evaluation_role_alignment_weight: float = 0.10
+
 
     # ======================================================
     # GOOGLE OAUTH
@@ -80,7 +114,7 @@ class Settings(BaseSettings):
     # ======================================================
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=(_ENV_FILE, ".env"),
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",

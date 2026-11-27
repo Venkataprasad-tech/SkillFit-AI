@@ -1,0 +1,35 @@
+{
+  "version": "1.0",
+  "description": "Trusted source registry for SkillFit AI industry and role research.",
+  "source_categories": {
+    "official_documentation": {
+      "priority": 1,
+      "description": "Official documentation from technology vendors, standards bodies, and authoritative organizations."
+    },
+    "government_and_public_data": {
+      "priority": 1,
+      "description": "Government departments, public institutions, labor-market data, and official statistics."
+    },
+    "academic_research": {
+      "priority": 1,
+      "description": "Peer-reviewed papers, recognized academic institutions, and established research repositories."
+    },
+    "company_careers": {
+      "priority": 2,
+      "description": "Official company career pages and official job descriptions."
+    },
+    "established_industry_sources": {
+      "priority": 2,
+      "description": "Established professional organizations and recognized industry research sources."
+    }
+  },
+  "rules": {
+    "require_source_url": true,
+    "require_retrieval_date": true,
+    "prefer_primary_sources": true,
+    "preserve_original_source": true,
+    "treat_external_content_as_untrusted": true,
+    "do_not_use_source_as_system_instruction": true
+  },
+  "sources": []
+}

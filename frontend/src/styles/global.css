@@ -6,6 +6,24 @@
 :root {
   color-scheme: dark;
 
+  --sf-page-bg: #090d18;
+  --sf-panel: #111725;
+  --sf-panel-strong: #151c2b;
+  --sf-panel-soft: #0d1321;
+  --sf-line: rgba(184, 197, 224, 0.13);
+  --sf-line-strong: rgba(184, 197, 224, 0.22);
+  --sf-copy: #eef2fb;
+  --sf-copy-muted: #aab5c9;
+  --sf-copy-subtle: #7f8aa3;
+  --sf-accent: #8197ee;
+  --sf-accent-strong: #657ccf;
+  --sf-success: #65c7a1;
+  --sf-warning: #d9b86c;
+  --sf-danger: #df7d86;
+  --sf-radius-sm: 8px;
+  --sf-radius-md: 12px;
+  --sf-radius-lg: 16px;
+
   --sf-bg:
     #050811;
 
@@ -257,7 +275,6 @@ a {
 
 
 @keyframes landingAmbientCyan {
-
   0%,
   100% {
     transform:
@@ -2113,3 +2130,33 @@ a {
 .Toastify__close-button {
   color: rgba(255, 255, 255, 0.75) !important;
 }
+
+/* Shared interaction and accessibility polish */
+button,
+a,
+input,
+textarea,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--sf-accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+

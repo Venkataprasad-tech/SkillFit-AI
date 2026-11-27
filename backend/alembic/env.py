@@ -1,46 +1,48 @@
 import asyncio
-import os
-import sys
 from logging.config import fileConfig
 
 from alembic import context
-
+from sqlalchemy import pool
+from sqlalchemy.engine import Connection
+from sqlalchemy.ext.asyncio import async_engine_from_config
 
 # ==========================================================
-# WINDOWS ASYNCIO FIX
+# WINDOWS COMPATIBILITY
 # ==========================================================
-#
-# psycopg async connections cannot use the default
-# Windows ProactorEventLoop.
-#
-# Alembic runs outside Uvicorn, so explicitly use the
-# Selector event loop for migration commands.
-#
-# ==========================================================
+import sys
 
-if sys.platform.startswith("win"):
+if sys.platform == "win32":
     asyncio.set_event_loop_policy(
         asyncio.WindowsSelectorEventLoopPolicy()
     )
 
 
 # ==========================================================
-# MAKE BACKEND DIRECTORY IMPORTABLE
+# ROOT CONFIGURATION
 # ==========================================================
 
-BASE_DIR = os.path.abspath(
-    os.path.join(
-        os.path.dirname(__file__),
-        "..",
-    )
+from app.core.config import settings
+
+# Override the alembic.ini sqlalchemy.url with the one
+# dynamically resolved by Pydantic settings.
+section = context.config.config_ini_section
+context.config.set_section_option(
+    "alembic",
+    "sqlalchemy.url",
+    settings.database_url.replace("%", "%%"),
 )
 
-if BASE_DIR not in sys.path:
-    sys.path.insert(0, BASE_DIR)
+
+# ==========================================================
+# LOGGING
+# ==========================================================
+
+if context.config.config_file_name is not None:
+    fileConfig(context.config.config_file_name)
 
 
 # ==========================================================
-# APPLICATION IMPORTS
+# METADATA TARGET
 # ==========================================================
 
 from app.core.database import Base, engine
@@ -49,7 +51,11 @@ from app.core.database import Base, engine
 # registered inside Base.metadata before autogeneration.
 from app.models.admin import Admin
 from app.models.candidate import Candidate
-
+from app.models.interview import Interview, InterviewQuestion, InterviewResponse
+from app.models.knowledge import KnowledgeChunk
+from app.models.resume import Resume
+from app.models.evaluation import InterviewEvaluation
+from app.models.result_delivery import CandidateReport, ResultEmailDelivery
 
 # ==========================================================
 # ALEMBIC CONFIGURATION
@@ -57,17 +63,7 @@ from app.models.candidate import Candidate
 
 config = context.config
 
-
-if config.config_file_name is not None:
-    fileConfig(
-        config.config_file_name
-    )
-
-
-# ==========================================================
-# TARGET METADATA
-# ==========================================================
-
+# Bind target metadata to SQLAlchemy declarative Base
 target_metadata = Base.metadata
 
 
@@ -76,23 +72,13 @@ target_metadata = Base.metadata
 # ==========================================================
 
 def run_migrations_offline() -> None:
-    """
-    Run migrations without opening a database connection.
-    """
-
-    url = engine.sync_engine.url.render_as_string(
-        hide_password=False
-    )
-
+    """Run migrations in 'offline' mode."""
+    url = config.get_main_option("sqlalchemy.url")
     context.configure(
         url=url,
         target_metadata=target_metadata,
         literal_binds=True,
-        dialect_opts={
-            "paramstyle": "named"
-        },
-        compare_type=True,
-        compare_server_default=True,
+        dialect_opts={"paramstyle": "named"},
     )
 
     with context.begin_transaction():
@@ -100,56 +86,42 @@ def run_migrations_offline() -> None:
 
 
 # ==========================================================
-# ONLINE MIGRATION CONFIGURATION
+# ONLINE MIGRATIONS
 # ==========================================================
 
-def do_run_migrations(connection) -> None:
-    """
-    Configure Alembic using a database connection.
-    """
-
+def do_run_migrations(connection: Connection) -> None:
     context.configure(
         connection=connection,
         target_metadata=target_metadata,
-        compare_type=True,
-        compare_server_default=True,
     )
 
     with context.begin_transaction():
         context.run_migrations()
 
 
-# ==========================================================
-# ASYNC ONLINE MIGRATIONS
-# ==========================================================
-
 async def run_async_migrations() -> None:
+    """In this scenario we need to create an Engine
+    and associate a connection with the context.
     """
-    Run Alembic migrations using the application's
-    asynchronous SQLAlchemy engine.
-    """
 
-    async with engine.connect() as connection:
+    connectable = async_engine_from_config(
+        config.get_section(config.config_ini_section, {}),
+        prefix="sqlalchemy.",
+        poolclass=pool.NullPool,
+    )
 
-        await connection.run_sync(
-            do_run_migrations
-        )
+    async with connectable.connect() as connection:
+        await connection.run_sync(do_run_migrations)
 
-
-    # Dispose the engine after migration work.
-    await engine.dispose()
+    await connectable.dispose()
 
 
-# ==========================================================
-# ENTRY POINT
-# ==========================================================
+def run_migrations_online() -> None:
+    """Run migrations in 'online' mode."""
+    asyncio.run(run_async_migrations())
+
 
 if context.is_offline_mode():
-
     run_migrations_offline()
-
 else:
-
-    asyncio.run(
-        run_async_migrations()
-    )
+    run_migrations_online()

@@ -29,3 +29,13 @@ export const adminLogin = async (data) => {
 
   return response.data;
 };
+
+export const adminSignupAvailability = async () => {
+  const response = await api.get("/auth/admin/signup-availability");
+  return response.data.available;
+};
+
+export const adminSignup = async (data) => {
+  const response = await api.post("/auth/admin/signup", data);
+  return response.data;
+};

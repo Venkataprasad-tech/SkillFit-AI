@@ -2,7 +2,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from sqlalchemy import select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -15,7 +15,9 @@ from app.core.security import (
     verify_password,
 )
 from app.models.candidate import Candidate
+from app.models.admin import Admin
 from app.schemas.auth import (
+    AdminSignupRequest,
     CandidateSignupRequest,
     LoginRequest,
     TokenResponse,
@@ -26,6 +28,115 @@ router = APIRouter(
     prefix="/auth",
     tags=["Authentication"],
 )
+
+
+@router.get("/admin/signup-availability")
+async def admin_signup_availability(
+    db: AsyncSession = Depends(get_db),
+):
+    count = await db.scalar(select(func.count()).select_from(Admin))
+    return {"available": count == 0}
+
+
+@router.post(
+    "/admin/signup",
+    response_model=TokenResponse,
+)
+async def admin_signup(
+    payload: AdminSignupRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    full_name = payload.full_name.strip()
+    if len(full_name) < 2:
+        raise HTTPException(
+            status_code=422,
+            detail="Full name must contain at least two non-space characters.",
+        )
+
+    # Serialize first-admin creation so concurrent signup attempts cannot
+    # bootstrap multiple administrator accounts.
+    if db.bind is not None and db.bind.dialect.name == "postgresql":
+        await db.execute(text("SELECT pg_advisory_xact_lock(735192604)"))
+
+    count = await db.scalar(select(func.count()).select_from(Admin))
+    if count:
+        raise HTTPException(
+            status_code=403,
+            detail="Admin registration is closed. Contact an existing administrator.",
+        )
+
+    email = str(payload.email).lower()
+    admin = Admin(
+        full_name=full_name,
+        email=email,
+        password_hash=get_password_hash(payload.password),
+    )
+    db.add(admin)
+    await db.commit()
+    await db.refresh(admin)
+
+    claims = {
+        "sub": str(admin.id),
+        "email": admin.email,
+        "full_name": admin.full_name,
+        "user_type": "admin",
+    }
+    return TokenResponse(
+        access_token=create_access_token(claims),
+        refresh_token=create_refresh_token(claims),
+        token_type="bearer",
+    )
+
+
+@router.post(
+    "/admin/login",
+    response_model=TokenResponse,
+)
+async def admin_login(
+    payload: LoginRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(
+        select(Admin).where(
+            func.lower(Admin.email) == str(payload.email).lower()
+        )
+    )
+    admin = result.scalar_one_or_none()
+
+    if admin is None or not admin.is_active:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password.",
+        )
+
+    if not verify_password(payload.password, admin.password_hash):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password.",
+        )
+
+    access_token = create_access_token(
+        {
+            "sub": str(admin.id),
+            "email": admin.email,
+            "full_name": admin.full_name,
+            "user_type": "admin",
+        }
+    )
+    refresh_token = create_refresh_token(
+        {
+            "sub": str(admin.id),
+            "email": admin.email,
+            "full_name": admin.full_name,
+            "user_type": "admin",
+        }
+    )
+
+    return TokenResponse(
+        access_token=access_token,
+        refresh_token=refresh_token,
+        token_type="bearer",
+    )
 
 
 # ==========================================================

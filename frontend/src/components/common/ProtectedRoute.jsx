@@ -10,10 +10,12 @@ import {
 
 const ProtectedRoute = ({
   children,
+  allowedUserType,
 }) => {
 
   const {
     isAuthenticated,
+    userType,
   } = useAuth();
 
 
@@ -35,6 +37,18 @@ const ProtectedRoute = ({
           from:
             location.pathname,
         }}
+      />
+    );
+  }
+
+  if (
+    allowedUserType &&
+    userType !== allowedUserType
+  ) {
+    return (
+      <Navigate
+        to={allowedUserType === "admin" ? "/admin/login" : "/login"}
+        replace
       />
     );
   }

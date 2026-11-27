@@ -19,6 +19,7 @@ import { candidateLogin } from "../services/authService";
 import { useAuth } from "../context/AuthContext";
 
 import "../styles/auth.css";
+import "../styles/global.css";
 
 
 const LoginPage = () => {

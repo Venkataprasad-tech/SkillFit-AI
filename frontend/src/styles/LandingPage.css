@@ -2047,3 +2047,183 @@ a {
       auto !important;
   }
 }
+
+/* Premium landing composition */
+.landing-page {
+  background:
+    linear-gradient(180deg, rgba(13, 19, 33, 0.96), rgba(7, 11, 20, 1)),
+    #090d18;
+}
+
+.landing-bg,
+.landing-particles,
+.landing-noise {
+  opacity: 0;
+}
+
+.landing-grid {
+  opacity: 0.055;
+  background-size: 64px 64px;
+  mask-image: linear-gradient(to bottom, transparent 4%, black 28%, transparent 92%);
+}
+
+.landing-header {
+  min-height: 74px;
+  padding-top: 14px;
+  border-bottom: 1px solid rgba(184, 197, 224, 0.08);
+}
+
+.landing-brand__mark {
+  border-radius: 10px;
+  background: #111827;
+  box-shadow: none;
+  border-color: rgba(184, 197, 224, 0.16);
+}
+
+.landing-brand__mark-inner {
+  border-radius: 7px;
+  background: #1a2235;
+  color: #8fa2de;
+}
+
+.landing-brand__name span,
+.landing-system-status__dot {
+  color: #8fa2de;
+}
+
+.landing-hero {
+  max-width: 820px;
+  padding: 64px 0 44px;
+}
+
+.landing-hero__badge {
+  border-radius: 7px;
+  border-color: rgba(184, 197, 224, 0.14);
+  background: #111725;
+  color: #b8c4df;
+}
+
+.landing-hero__title {
+  max-width: 760px;
+  margin-inline: auto;
+  font-size: clamp(46px, 6vw, 72px);
+  letter-spacing: -3.2px;
+  line-height: 1.04;
+}
+
+.landing-hero__title span {
+  color: #9aabd9;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+
+.landing-hero__description {
+  max-width: 620px;
+  color: #aab5c9;
+}
+
+.landing-selection {
+  max-width: 1120px;
+  padding: 24px;
+  border: 1px solid rgba(184, 197, 224, 0.1);
+  border-radius: 16px;
+  background: rgba(14, 20, 33, 0.82);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.16);
+  backdrop-filter: none;
+}
+
+.landing-selection__heading {
+  margin-bottom: 18px;
+  text-align: left;
+}
+
+.landing-selection__heading h2 {
+  font-size: 20px;
+  letter-spacing: -0.5px;
+}
+
+.landing-role-grid {
+  gap: 12px;
+}
+
+.landing-role-card {
+  min-height: 330px;
+  border-radius: 12px;
+  background: #111725;
+  border: 1px solid rgba(184, 197, 224, 0.12);
+  box-shadow: none;
+  backdrop-filter: none;
+  transform: none;
+  text-align: left;
+}
+
+.landing-role-card:hover {
+  border-color: rgba(143, 162, 222, 0.38);
+  background: #141b2a;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+  transform: translateY(-3px);
+}
+
+.landing-role-card__light,
+.landing-role-card__scan {
+  display: none;
+}
+
+.landing-role-card__icon {
+  border-radius: 9px;
+  background: #1a2235;
+  border: 1px solid rgba(184, 197, 224, 0.12);
+  color: #9aabd9;
+  box-shadow: none;
+}
+
+.landing-role-card__eyebrow {
+  color: #8e9ab5;
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.landing-role-card__body h2 {
+  font-size: 27px;
+  letter-spacing: -1px;
+}
+
+.landing-role-card__description {
+  color: #aab5c9;
+}
+
+.landing-role-card__feature {
+  color: #bbc4d7;
+}
+
+.landing-role-card__footer {
+  border-top: 1px solid rgba(184, 197, 224, 0.1);
+  color: #edf2fb;
+}
+
+.landing-role-card__arrow {
+  border-radius: 8px;
+  background: #1a2235;
+  border: 1px solid rgba(184, 197, 224, 0.12);
+  color: #c9d3ea;
+}
+
+@media (max-width: 620px) {
+  .landing-header {
+    min-height: 64px;
+  }
+
+  .landing-hero {
+    padding: 48px 0 34px;
+  }
+
+  .landing-hero__title {
+    font-size: clamp(38px, 12vw, 52px);
+    letter-spacing: -2.2px;
+  }
+
+  .landing-selection {
+    padding: 14px;
+  }
+}

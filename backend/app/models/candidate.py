@@ -1,10 +1,16 @@
+from __future__ import annotations
+
 import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, DateTime, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
+
+if TYPE_CHECKING:
+    from app.models.interview import Interview
 
 
 class Candidate(Base):
@@ -118,4 +124,15 @@ class Candidate(Base):
         unique=True,
         index=True,
         nullable=True,
+    )
+
+    # ==========================================================
+    # RELATIONSHIPS
+    # ==========================================================
+
+    interviews: Mapped[list[Interview]] = relationship(
+        "Interview",
+        back_populates="candidate",
+        cascade="all, delete-orphan",
+        lazy="selectin",
     )

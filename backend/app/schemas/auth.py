@@ -50,6 +50,12 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class AdminSignupRequest(BaseModel):
+    full_name: str = Field(min_length=2, max_length=255)
+    email: EmailStr
+    password: str = Field(min_length=12, max_length=128)
+
+
 # ==========================================================
 # TOKEN RESPONSE
 # ==========================================================

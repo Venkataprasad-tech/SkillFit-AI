@@ -36,11 +36,19 @@ app.add_middleware(
 
 
 # ==========================================================
-# CORS
+# API ROUTES
 # ==========================================================
 
-app.add_middleware(
-    CORSMiddleware,
+app.include_router(
+    api_router,
+    prefix="/api/v1",
+)
+
+
+# Keep CORS outside FastAPI's exception middleware. This guarantees browser
+# clients receive CORS headers even when an unexpected server error occurs.
+app = CORSMiddleware(
+    app=app,
     allow_origins=[
         "http://localhost:5173",
         "http://127.0.0.1:5173",
@@ -48,14 +56,4 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-)
-
-
-# ==========================================================
-# API ROUTES
-# ==========================================================
-
-app.include_router(
-    api_router,
-    prefix="/api/v1",
 )

@@ -10,6 +10,7 @@ import {
 } from "react-toastify";
 
 import "react-toastify/dist/ReactToastify.css";
+import "./styles/toast.css";
 
 import {
   AuthProvider,
