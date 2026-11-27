@@ -9,6 +9,7 @@
 # Python environments
 venv/
 .venv/
+.venv313/
 env/
 
 # Python cache
@@ -32,6 +33,16 @@ logs/
 # Private uploaded files
 backend/uploads/
 uploads/
+
+# Private credentials and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+credentials.json
+service-account*.json
 
 # Database files
 *.sqlite
