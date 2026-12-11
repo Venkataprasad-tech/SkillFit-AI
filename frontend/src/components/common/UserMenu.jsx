@@ -1,6 +1,6 @@
-
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { ChevronDown, ChevronRight, LogOut, UserRound } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import "../../styles/user-menu.css";
 
@@ -28,6 +28,7 @@ const UserMenu = () => {
     "Email unavailable";
 
   const initial = fullName.charAt(0).toUpperCase() || "C";
+  const firstName = fullName.split(/\s+/)[0] || "Candidate";
 
   // Refresh the profile when opening the menu if the
   // authenticated user has no name in the current state.
@@ -99,24 +100,26 @@ const UserMenu = () => {
         aria-haspopup="menu"
         aria-expanded={isOpen}
       >
-        <svg
-          viewBox="0 0 24 24"
-          width="23"
-          height="23"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+        <span className="user-menu__trigger-avatar" aria-hidden="true">
+          {initial}
+          <i className="user-menu__presence" />
+        </span>
+
+        <span className="user-menu__trigger-name">
+          {firstName}
+        </span>
+
+        <ChevronDown
+          size={16}
+          className="user-menu__chevron"
           aria-hidden="true"
-        >
-          <circle cx="12" cy="8" r="4" />
-          <path d="M4 21a8 8 0 0 1 16 0" />
-        </svg>
+        />
       </button>
 
       {isOpen && (
         <div className="user-menu__dropdown" role="menu">
+          <div className="user-menu__cover" aria-hidden="true" />
+
           <div className="user-menu__identity">
             <div className="user-menu__avatar">
               {initial}
@@ -130,6 +133,11 @@ const UserMenu = () => {
               <p className="user-menu__email">
                 {email}
               </p>
+
+              <span className="user-menu__status">
+                <i />
+                Candidate
+              </span>
             </div>
           </div>
 
@@ -141,8 +149,18 @@ const UserMenu = () => {
             onClick={handleProfile}
             role="menuitem"
           >
-            <span aria-hidden="true">◎</span>
-            <span>Profile</span>
+            <span className="user-menu__item-icon" aria-hidden="true">
+              <UserRound size={17} />
+            </span>
+            <span className="user-menu__item-text">
+              <strong>Profile</strong>
+              <small>View and manage your details</small>
+            </span>
+            <ChevronRight
+              size={16}
+              className="user-menu__item-arrow"
+              aria-hidden="true"
+            />
           </button>
 
           <button
@@ -151,8 +169,18 @@ const UserMenu = () => {
             onClick={handleLogout}
             role="menuitem"
           >
-            <span aria-hidden="true">↪</span>
-            <span>Logout</span>
+            <span className="user-menu__item-icon" aria-hidden="true">
+              <LogOut size={17} />
+            </span>
+            <span className="user-menu__item-text">
+              <strong>Logout</strong>
+              <small>Sign out of SkillFit AI</small>
+            </span>
+            <ChevronRight
+              size={16}
+              className="user-menu__item-arrow"
+              aria-hidden="true"
+            />
           </button>
         </div>
       )}

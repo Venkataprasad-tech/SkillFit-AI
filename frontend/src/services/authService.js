@@ -35,6 +35,11 @@ export const adminSignupAvailability = async () => {
   return response.data.available;
 };
 
+export const adminSignupStatus = async () => {
+  const response = await api.get("/auth/admin/signup-availability");
+  return response.data; // { available, requires_key }
+};
+
 export const adminSignup = async (data) => {
   const response = await api.post("/auth/admin/signup", data);
   return response.data;

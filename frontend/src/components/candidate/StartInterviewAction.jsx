@@ -1,9 +1,10 @@
-
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { ArrowRight, Mic } from "lucide-react";
 import StartInterviewDialog from "./StartInterviewDialog";
+import "../../styles/CandidateWorkspace.css";
 
-const StartInterviewAction = () => {
+const StartInterviewAction = ({ label = "Start Interview" }) => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -33,10 +34,12 @@ const StartInterviewAction = () => {
     <>
       <button
         type="button"
-        className="start-interview-button"
+        className="cw-start"
         onClick={() => setDialogOpen(true)}
       >
-        Start Interview
+        <Mic size={19} />
+        {label}
+        <ArrowRight size={18} />
       </button>
 
       <StartInterviewDialog

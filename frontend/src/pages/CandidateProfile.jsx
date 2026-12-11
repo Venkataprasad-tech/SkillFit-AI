@@ -1,16 +1,40 @@
-
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+  ArrowLeft,
+  BadgeCheck,
+  BarChart3,
+  FileText,
+  History,
+  Mail,
+  Sparkles,
+  UserRound,
+} from "lucide-react";
+
 import { useAuth } from "../context/AuthContext";
-
+import UserMenu from "../components/common/UserMenu";
 import ProfileEditor from "../components/candidate/ProfileEditor";
+import ResumeLibrary from "../components/candidate/ResumeLibrary";
+import ResumeUpload from "../components/candidate/ResumeUpload";
 import InterviewHistory from "../components/candidate/InterviewHistory";
+import StartInterviewAction from "../components/candidate/StartInterviewAction";
 
+// Kept so the shared interview dialog styles keep working.
 import "../styles/candidate-profile.css";
 import "../styles/global.css";
+import "../styles/CandidateWorkspace.css";
+
+const TABS = [
+  { id: "profile", label: "Profile", icon: UserRound },
+  { id: "resumes", label: "Resumes", icon: FileText },
+  { id: "interviews", label: "Interviews", icon: History },
+];
 
 const CandidateProfile = () => {
   const navigate = useNavigate();
   const { user, loadUserProfile } = useAuth();
+  const [activeTab, setActiveTab] = useState("profile");
+  const [resumeRefreshKey, setResumeRefreshKey] = useState(0);
 
   const fullName =
     user?.full_name ||
@@ -23,6 +47,11 @@ const CandidateProfile = () => {
     "Email unavailable";
 
   const initial = fullName.trim().charAt(0).toUpperCase() || "C";
+  const firstName = fullName.trim().split(/\s+/)[0] || "Candidate";
+  const activeIndex = Math.max(
+    0,
+    TABS.findIndex((tab) => tab.id === activeTab)
+  );
 
   const handleProfileSaved = async () => {
     if (typeof loadUserProfile === "function") {
@@ -43,130 +72,160 @@ const CandidateProfile = () => {
   };
 
   return (
-    <main className="candidate-dashboard">
-      <header className="candidate-dashboard__header">
-        <button
-          type="button"
-          className="candidate-dashboard__back"
-          onClick={() => navigate("/interview")}
-        >
-          <span aria-hidden="true">←</span>
-          <span>Back to Interview</span>
-        </button>
+    <main className="cw-page">
+      {/* rising horizon arc behind the page (decorative) */}
+      <span className="cw-horizon" aria-hidden="true">
+        <span className="cw-horizon__ring" />
+      </span>
 
-        <span className="candidate-dashboard__brand">
-          <span className="candidate-dashboard__brand-mark">S</span>
-          SkillFit AI
+      {/* ---------- Floating header (same pill as the interview pages) ---------- */}
+      <header className="cw-nav">
+        <span className="cw-brand">
+          <span className="cw-brand__mark">
+            <Sparkles size={20} />
+          </span>
+          <span className="cw-brand__text">
+            <span className="cw-brand__name">
+              Skill<b>Fit</b> AI
+            </span>
+            <small>AI-Powered Workforce Assessment</small>
+          </span>
         </span>
-        <button
-          type="button"
-          className="candidate-dashboard__back"
-          onClick={() => navigate("/candidate/results")}
-        >
-          My results
-        </button>
+
+        <nav className="cw-nav__links" aria-label="Candidate navigation">
+          <button
+            type="button"
+            className="cw-nav__link"
+            onClick={() => navigate("/interview")}
+          >
+            <ArrowLeft size={16} />
+            Back to Interview
+          </button>
+        </nav>
+
+        <div className="cw-nav__right">
+          <UserMenu />
+        </div>
       </header>
 
-      <div className="candidate-dashboard__content">
-        <section className="candidate-dashboard__intro">
-          <p className="candidate-dashboard__eyebrow">
-            CANDIDATE PORTAL
-          </p>
+      <div className="cw-container">
+        {/* ---------- Hero: identity + primary action ---------- */}
+        <section className="cw-hero">
+          <span className="cw-hero__arc" aria-hidden="true" />
 
-          <h1>My Profile</h1>
+          <div className="cw-hero__avatar" aria-hidden="true">
+            <span>{initial}</span>
+          </div>
 
-          <p>
-            Manage your account, resumes, and interview journey
-            from one place.
-          </p>
+          <div className="cw-hero__text">
+            <span className="cw-pill">
+              <b>Candidate portal</b>
+              <i>
+                <Sparkles size={12} />
+                Your workspace
+              </i>
+            </span>
+
+            <h1>
+              Welcome back, <span>{firstName}</span>
+            </h1>
+
+            <p>
+              Manage your account, resumes, and interview journey from one
+              place.
+            </p>
+
+            <div className="cw-hero__chips">
+              <span className="cw-chip">
+                <UserRound size={13} />
+                {fullName}
+              </span>
+              <span className="cw-chip">
+                <Mail size={13} />
+                {email}
+              </span>
+              <span className="cw-chip cw-chip--accent">
+                <BadgeCheck size={13} />
+                Candidate
+              </span>
+            </div>
+          </div>
+
+          <div className="cw-hero__action">
+            <StartInterviewAction />
+            <p className="cw-hero__note">
+              Choose a resume and begin your AI interview.
+            </p>
+          </div>
         </section>
 
-        <div className="candidate-dashboard__sections">
-          {/* Account overview */}
-          <section
-            className="candidate-profile-card candidate-profile-card--overview"
-            aria-labelledby="account-overview-title"
+        {/* ---------- Workspace ---------- */}
+        <section className="cw-main">
+          <div
+            className="cw-tabs"
+            role="tablist"
+            aria-label="Candidate workspace"
+            data-active={activeIndex}
           >
-            <div className="candidate-profile-card__top">
-              <div
-                className="candidate-profile-card__avatar"
-                aria-hidden="true"
+            <span className="cw-tabs__thumb" aria-hidden="true" />
+            {TABS.map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                id={`cw-tab-${id}`}
+                aria-selected={activeTab === id}
+                aria-controls={`cw-panel-${id}`}
+                className={`cw-tab ${activeTab === id ? "cw-tab--active" : ""}`}
+                onClick={() => setActiveTab(id)}
               >
-                {initial}
-              </div>
+                <Icon size={16} />
+                {label}
+              </button>
+            ))}
+          </div>
 
-              <div className="candidate-profile-card__identity">
-                <p className="candidate-profile-card__overline">
-                  YOUR ACCOUNT
-                </p>
-
-                <h2>{fullName}</h2>
-                <p className="candidate-profile-card__email">
-                  {email}
-                </p>
-
-                <span className="candidate-profile-card__role">
-                  Candidate
-                </span>
-              </div>
-            </div>
-
-            <div className="candidate-profile-card__divider" />
-
-            <h3 id="account-overview-title">
-              Account information
-            </h3>
-
-            <div className="candidate-profile-card__details">
-              <div className="candidate-profile-card__detail">
-                <span>Full name</span>
-                <strong>{fullName}</strong>
-              </div>
-
-              <div className="candidate-profile-card__detail">
-                <span>Email address</span>
-                <strong className="candidate-profile-card__email">
-                  {email}
-                </strong>
-              </div>
-
-              <div className="candidate-profile-card__detail">
-                <span>Account type</span>
-                <strong>Candidate</strong>
-              </div>
-            </div>
-          </section>
-
-          {/* Editable profile */}
-          <section
-            className="candidate-profile-card"
-            aria-labelledby="edit-profile-title"
+          <div
+            className="cw-panel"
+            role="tabpanel"
+            id="cw-panel-profile"
+            aria-labelledby="cw-tab-profile"
+            hidden={activeTab !== "profile"}
           >
-            <div className="candidate-section-heading">
-              <div>
-                <p className="candidate-section-heading__eyebrow">
-                  PERSONAL DETAILS
-                </p>
+            <section className="cw-card">
+              <ProfileEditor onSaved={handleProfileSaved} />
+            </section>
+          </div>
 
-                <h2 id="edit-profile-title">
-                  Edit your profile
-                </h2>
+          <div
+            className="cw-panel"
+            role="tabpanel"
+            id="cw-panel-resumes"
+            aria-labelledby="cw-tab-resumes"
+            hidden={activeTab !== "resumes"}
+          >
+            <section className="cw-card">
+              <ResumeLibrary refreshKey={resumeRefreshKey} />
+            </section>
+            <section className="cw-card">
+              <ResumeUpload
+                onUploaded={() => setResumeRefreshKey((key) => key + 1)}
+              />
+            </section>
+          </div>
 
-                <p>
-                  Update your personal details, preferred language,
-                  location, and skill category.
-                </p>
-              </div>
-            </div>
-
-            <ProfileEditor onSaved={handleProfileSaved} />
-          </section>
-
-          {/* Interview history */}
-          <InterviewHistory
-            onOpenInterview={handleOpenInterview}
-          />
-        </div>
+          <div
+            className="cw-panel"
+            role="tabpanel"
+            id="cw-panel-interviews"
+            aria-labelledby="cw-tab-interviews"
+            hidden={activeTab !== "interviews"}
+          >
+            <section className="cw-card">
+              <InterviewHistory onOpenInterview={handleOpenInterview} />
+            </section>
+          </div>
+        </section>
       </div>
     </main>
   );

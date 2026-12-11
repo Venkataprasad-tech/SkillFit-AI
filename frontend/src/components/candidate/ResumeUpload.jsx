@@ -1,8 +1,7 @@
-
 import { useRef, useState } from "react";
-import { FileUp, FileText, CheckCircle2 } from "lucide-react";
+import { CheckCircle2, AlertCircle, FileText, UploadCloud } from "lucide-react";
 import { uploadResume } from "../../services/resumeService";
-import "../../styles/candidate-profile.css";
+import "../../styles/CandidateWorkspace.css";
 
 const MAX_SIZE = 5 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = [".pdf", ".docx", ".txt"];
@@ -36,6 +35,7 @@ const getErrorMessage = (error) => {
 const ResumeUpload = ({ onUploaded }) => {
   const [file, setFile] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -43,9 +43,14 @@ const ResumeUpload = ({ onUploaded }) => {
 
   const fileInputRef = useRef(null);
 
-  const handleFileChange = (event) => {
-    const selected = event.target.files?.[0];
+  const resetInput = () => {
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
 
+  // Shared by the file picker and drag & drop.
+  const selectFile = (selected) => {
     setError("");
     setSuccess("");
     setUploadedResume(null);
@@ -63,28 +68,36 @@ const ResumeUpload = ({ onUploaded }) => {
     if (!ALLOWED_EXTENSIONS.includes(extension)) {
       setFile(null);
       setError("Choose a PDF, DOCX, or TXT file.");
-
-      event.target.value = "";
+      resetInput();
       return;
     }
 
     if (selected.size > MAX_SIZE) {
       setFile(null);
       setError("The maximum file size is 5 MB.");
-
-      event.target.value = "";
+      resetInput();
       return;
     }
 
     if (selected.size === 0) {
       setFile(null);
       setError("The selected file is empty.");
-
-      event.target.value = "";
+      resetInput();
       return;
     }
 
     setFile(selected);
+  };
+
+  const handleFileChange = (event) => {
+    selectFile(event.target.files?.[0]);
+  };
+
+  const handleDrop = (event) => {
+    event.preventDefault();
+    setIsDragging(false);
+    if (isUploading) return;
+    selectFile(event.dataTransfer.files?.[0]);
   };
 
   const handleSubmit = async (event) => {
@@ -105,67 +118,64 @@ const ResumeUpload = ({ onUploaded }) => {
       setUploadedResume(result);
       setSuccess("Resume uploaded and text extracted successfully.");
       setFile(null);
-
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
+      resetInput();
 
       if (typeof onUploaded === "function") {
         await onUploaded(result);
       }
     } catch (error) {
-  const responseData = error?.response?.data;
+      const responseData = error?.response?.data;
 
-  console.error(
-    "Resume upload failed:",
-    JSON.stringify(responseData, null, 2)
-  );
+      console.error(
+        "Resume upload failed:",
+        JSON.stringify(responseData, null, 2)
+      );
 
-  setError(getErrorMessage(error));
-} finally {
+      setError(getErrorMessage(error));
+    } finally {
       setIsUploading(false);
     }
   };
 
   return (
-    <section className="resume-upload">
-      <div className="resume-upload__heading">
-        <div className="resume-upload__icon">
-          <FileUp size={22} />
-        </div>
-
+    <section>
+      <div className="cw-heading">
         <div>
-          <h3>Upload your resume</h3>
-          <p>
-            Add your resume to help personalize your AI interview.
-          </p>
+          <h2>Upload your resume</h2>
+          <p>Add your resume to help personalize your AI interview.</p>
         </div>
       </div>
 
       <form onSubmit={handleSubmit}>
         <label
           htmlFor="candidate-resume"
-          className="resume-upload__label"
+          className={`cw-drop ${isDragging ? "cw-drop--over" : ""} ${
+            isUploading ? "cw-drop--disabled" : ""
+          }`}
+          onDragOver={(event) => {
+            event.preventDefault();
+            if (!isUploading) setIsDragging(true);
+          }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={handleDrop}
         >
-          Select a resume
+          <span className="cw-drop__icon">
+            <UploadCloud size={24} />
+          </span>
+          <strong>Drag & drop your resume, or click to browse</strong>
+          <span>PDF, DOCX, or TXT · Maximum 5 MB</span>
+          <input
+            ref={fileInputRef}
+            id="candidate-resume"
+            type="file"
+            accept=".pdf,.docx,.txt"
+            onChange={handleFileChange}
+            disabled={isUploading}
+          />
         </label>
 
-        <input
-          ref={fileInputRef}
-          id="candidate-resume"
-          className="resume-upload__input"
-          type="file"
-          accept=".pdf,.docx,.txt"
-          onChange={handleFileChange}
-          disabled={isUploading}
-        />
-
-        <p className="resume-upload__hint">
-          PDF, DOCX, or TXT · Maximum 5 MB
-        </p>
-
         {file && (
-          <div className="resume-upload__selected">
+          <div className="cw-selected">
             <FileText size={18} />
             <span>{file.name}</span>
           </div>
@@ -173,7 +183,7 @@ const ResumeUpload = ({ onUploaded }) => {
 
         {isUploading && (
           <div
-            className="resume-upload__progress"
+            className="cw-progress"
             role="progressbar"
             aria-valuenow={progress}
             aria-valuemin={0}
@@ -181,44 +191,48 @@ const ResumeUpload = ({ onUploaded }) => {
             aria-label="Resume upload progress"
           >
             <div
-              className="resume-upload__progress-bar"
+              className="cw-progress__bar"
               style={{ width: `${progress}%` }}
             />
           </div>
         )}
 
         {error && (
-          <p
-            className="resume-upload__message resume-upload__message--error"
+          <div
+            className="cw-message cw-message--error"
             role="alert"
+            style={{ marginTop: 14, marginBottom: 0 }}
           >
+            <AlertCircle size={17} />
             {error}
-          </p>
+          </div>
         )}
 
         {success && (
-          <p
-            className="resume-upload__message resume-upload__message--success"
+          <div
+            className="cw-message cw-message--success"
             role="status"
+            style={{ marginTop: 14, marginBottom: 0 }}
           >
             <CheckCircle2 size={17} />
-            {success}
-          </p>
+            <span>
+              {success}
+              {uploadedResume?.status
+                ? ` Processing status: ${uploadedResume.status}`
+                : ""}
+            </span>
+          </div>
         )}
 
-        {uploadedResume && (
-          <p className="resume-upload__hint">
-            Processing status: {uploadedResume.status}
-          </p>
-        )}
-
-        <button
-          type="submit"
-          className="profile-editor__button profile-editor__button--primary"
-          disabled={!file || isUploading}
-        >
-          {isUploading ? "Uploading..." : "Upload Resume"}
-        </button>
+        <div className="cw-upload__actions">
+          <button
+            type="submit"
+            className="cw-btn cw-btn--primary"
+            disabled={!file || isUploading}
+          >
+            {isUploading ? "Uploading..." : "Upload Resume"}
+          </button>
+        </div>
       </form>
     </section>
   );

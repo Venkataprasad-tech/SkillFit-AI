@@ -132,6 +132,9 @@ class SessionStartResponse(BaseModel):
     total_questions: int
     current_question_index: int
     current_question: QuestionResponse | None = None
+    candidate_level: dict[str, Any] | None = None
+    elapsed_seconds: int = 0
+    duration_seconds: int = 600
 
 
 class SessionReconnectRequest(BaseModel):

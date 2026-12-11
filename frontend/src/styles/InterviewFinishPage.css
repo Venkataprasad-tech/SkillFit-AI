@@ -1,0 +1,355 @@
+/* ==========================================================================
+   InterviewFinishPage.css  —  styles for pages/InterviewFinishPage.jsx
+   All classes are prefixed "fi-".
+   ========================================================================== */
+
+.fi-page {
+  --fi-bg: #07080c;
+  --fi-surface: rgba(20, 21, 28, 0.85);
+  --fi-border: rgba(255, 255, 255, 0.09);
+  --fi-text: #f3f4f8;
+  --fi-muted: #8b90a0;
+  --fi-accent: #ff7a1a;
+  --fi-accent-2: #ffb15c;
+  --fi-green: #34d17a;
+
+  position: relative;
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  padding: 28px 20px 48px;
+  overflow: hidden;
+  background: var(--fi-bg);
+  color: var(--fi-text);
+}
+
+.fi-glow {
+  position: absolute;
+  width: 620px;
+  height: 620px;
+  border-radius: 50%;
+  filter: blur(120px);
+  pointer-events: none;
+}
+
+.fi-glow--top {
+  top: -260px;
+  right: -120px;
+  background: rgba(255, 122, 26, 0.2);
+}
+
+.fi-glow--bottom {
+  bottom: -300px;
+  left: -160px;
+  background: rgba(52, 209, 122, 0.1);
+}
+
+/* ---------- Brand ---------- */
+.fi-brand {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  align-self: flex-start;
+  width: min(1100px, 100%);
+  margin: 0 auto;
+}
+
+.fi-brand__mark {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #ff9a3d, #ff6a00);
+  color: #fff;
+  box-shadow: 0 8px 22px rgba(255, 106, 0, 0.4);
+}
+
+.fi-brand__name {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.fi-brand__name span {
+  color: var(--fi-accent);
+}
+
+.fi-brand__tagline {
+  color: var(--fi-muted);
+  font-size: 10.5px;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+}
+
+/* ---------- Card ---------- */
+.fi-card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: min(760px, 100%);
+  flex-direction: column;
+  align-items: center;
+  margin: auto 0;
+  padding: 48px clamp(22px, 5vw, 56px) 34px;
+  border: 1px solid var(--fi-border);
+  border-radius: 32px;
+  background:
+    linear-gradient(160deg, rgba(255, 122, 26, 0.08), transparent 40%),
+    var(--fi-surface);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(14px);
+  text-align: center;
+  animation: fi-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.fi-eyebrow {
+  margin: 26px 0 0;
+  color: var(--fi-accent);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.fi-card h1 {
+  max-width: 560px;
+  margin: 12px 0 0;
+  font-size: clamp(26px, 3.4vw, 36px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.4px;
+}
+
+.fi-lead {
+  max-width: 520px;
+  margin: 14px 0 0;
+  color: var(--fi-muted);
+  font-size: 15.5px;
+  line-height: 1.65;
+}
+
+/* ---------- Success badge ---------- */
+.fi-badge {
+  position: relative;
+  display: grid;
+  width: 96px;
+  height: 96px;
+  place-items: center;
+}
+
+.fi-badge__core {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  width: 80px;
+  height: 80px;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #4bdc8b, #1fae60);
+  color: #fff;
+  box-shadow: 0 12px 34px rgba(31, 174, 96, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  animation: fi-pop 0.6s 0.15s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+.fi-badge__ring {
+  position: absolute;
+  inset: 8px;
+  border: 2px solid rgba(52, 209, 122, 0.5);
+  border-radius: 50%;
+  animation: fi-ripple 2.6s ease-out infinite;
+}
+
+.fi-badge__ring--2 {
+  animation-delay: 1.3s;
+}
+
+/* ---------- Reference ---------- */
+.fi-reference {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 22px;
+  padding: 8px 16px;
+  border: 1px dashed rgba(255, 122, 26, 0.45);
+  border-radius: 999px;
+  background: rgba(255, 122, 26, 0.08);
+}
+
+.fi-reference span {
+  color: var(--fi-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+}
+
+.fi-reference strong {
+  color: var(--fi-accent-2);
+  font-size: 14px;
+  letter-spacing: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Next steps ---------- */
+.fi-steps {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 30px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fi-step {
+  position: relative;
+  padding: 18px 16px;
+  border: 1px solid var(--fi-border);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.03);
+  text-align: left;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.fi-step:hover {
+  transform: translateY(-3px);
+  border-color: rgba(255, 122, 26, 0.45);
+}
+
+.fi-step__icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 11px;
+  background: rgba(255, 122, 26, 0.14);
+  color: var(--fi-accent);
+}
+
+.fi-step__index {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  color: rgba(255, 255, 255, 0.18);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.fi-step strong {
+  display: block;
+  margin-top: 14px;
+  font-size: 14.5px;
+}
+
+.fi-step p {
+  margin: 6px 0 0;
+  color: var(--fi-muted);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+/* ---------- Button & note ---------- */
+.fi-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  margin-top: 32px;
+  padding: 0 30px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #ff9a3d, #ff6a00);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 12px 30px rgba(255, 106, 0, 0.4);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fi-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 38px rgba(255, 106, 0, 0.55);
+}
+
+.fi-button svg {
+  transition: transform 0.15s ease;
+}
+
+.fi-button:hover svg {
+  transform: translateX(4px);
+}
+
+.fi-security {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 22px;
+  color: #636879;
+  font-size: 12.5px;
+}
+
+/* ---------- Animations ---------- */
+@keyframes fi-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fi-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes fi-ripple {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.9);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 720px) {
+  .fi-steps {
+    grid-template-columns: 1fr;
+  }
+
+  .fi-card {
+    padding-top: 36px;
+    border-radius: 26px;
+  }
+
+  .fi-button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fi-page *,
+  .fi-page *::before,
+  .fi-page *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

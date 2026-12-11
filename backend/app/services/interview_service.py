@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 import logging
+import re
 import secrets
 from datetime import datetime, timedelta
 from uuid import UUID
@@ -13,6 +15,7 @@ from app.ai.chains.question_generation_chain import (
     generate_interview_question,
 )
 from app.ai.llm.groq_client import get_groq_client
+from app.core.config import settings
 from app.models.candidate import Candidate
 from app.models.interview import Interview, InterviewQuestion, InterviewResponse
 from app.repositories.interview_repository import InterviewRepository
@@ -27,7 +30,7 @@ from app.schemas.interview import (
 
 logger = logging.getLogger(__name__)
 ACTIVE_SESSION_TIMEOUT = timedelta(minutes=60)
-INTERVIEW_DURATION_SECONDS = 15 * 60
+INTERVIEW_DURATION_SECONDS = 10 * 60
 MINIMUM_COMPLETION_ANSWER_COUNT = 5
 
 
@@ -137,6 +140,134 @@ class InterviewService:
 
         return interview
 
+    # ------------------------------------------------------------------
+    # Resume -> fresher / experienced analysis
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _heuristic_candidate_level(resume_text: str) -> dict:
+        """Fallback when the LLM is unavailable: look for 'N years of experience'."""
+        years = 0.0
+        pattern = (
+            r"(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)\s+(?:of\s+)?"
+            r"(?:professional\s+|work\s+|industry\s+|relevant\s+)?experience"
+        )
+        for match in re.finditer(pattern, resume_text or "", flags=re.IGNORECASE):
+            years = max(years, float(match.group(1)))
+        return InterviewService._normalize_candidate_level(
+            {"years_of_experience": years, "summary": ""}
+        )
+
+    @staticmethod
+    def _normalize_candidate_level(raw: dict) -> dict:
+        try:
+            years = float(raw.get("years_of_experience") or 0)
+        except (TypeError, ValueError):
+            years = 0.0
+        years = round(min(max(years, 0.0), 50.0), 1)
+        if years.is_integer():
+            years = int(years)
+
+        is_experienced = years >= 1
+        if not is_experienced:
+            seniority = "fresher"
+        elif years < 3:
+            seniority = "junior"
+        elif years < 6:
+            seniority = "mid"
+        else:
+            seniority = "senior"
+
+        return {
+            "experience_level": "experienced" if is_experienced else "fresher",
+            "years_of_experience": years if is_experienced else 0,
+            "seniority": seniority,
+            "summary": str(raw.get("summary") or "")[:300],
+        }
+
+    @staticmethod
+    async def _analyze_candidate_level(resume_text: str) -> dict:
+        """Ask the LLM to read the resume and decide fresher vs experienced."""
+        if not (resume_text or "").strip():
+            return InterviewService._normalize_candidate_level({})
+
+        fallback = InterviewService._heuristic_candidate_level(resume_text)
+        messages = [
+            {
+                "role": "system",
+                "content": (
+                    "You analyse resumes. Decide whether the candidate is a "
+                    "fresher or experienced and estimate total professional "
+                    "work experience in years. Count only paid full-time or "
+                    "part-time jobs. Do NOT count education, academic projects, "
+                    "or training. Internships count only if they add up to "
+                    "1 year or more. Use the dates in the resume; today's date "
+                    f"is {datetime.utcnow().date().isoformat()}. "
+                    "Return ONLY a JSON object, no markdown, in this shape: "
+                    '{"experience_level": "fresher" | "experienced", '
+                    '"years_of_experience": number, '
+                    '"summary": "one short sentence about their background"}'
+                ),
+            },
+            {"role": "user", "content": (resume_text or "")[:12000]},
+        ]
+
+        client = get_groq_client()
+        try:
+            response = await client.chat_completion(
+                messages=messages,
+                model=settings.groq_reasoning_model,
+                temperature=0.0,
+                max_tokens=400,
+            )
+            content = (response.choices[0].message.content or "").strip()
+            match = re.search(r"\{.*\}", content, flags=re.DOTALL)
+            if not match:
+                return fallback
+            return InterviewService._normalize_candidate_level(
+                json.loads(match.group(0))
+            )
+        except Exception:
+            logger.exception("Candidate level analysis failed; using fallback.")
+            return fallback
+        finally:
+            await client.close()
+
+    @staticmethod
+    def _level_guidance(level: dict) -> str:
+        years = level.get("years_of_experience") or 0
+        if level.get("experience_level") == "experienced":
+            return (
+                f"The candidate is EXPERIENCED with about {years} years of "
+                "professional experience. Ask about real production work, "
+                "ownership, architecture, trade-offs, debugging and "
+                "scalability based on their work history. Avoid basic "
+                "textbook questions."
+            )
+        return (
+            "The candidate is a FRESHER with no professional experience. "
+            "Ask about fundamentals, academic and personal projects, "
+            "internships, and problem solving. Keep questions beginner to "
+            "intermediate and do not ask about production ownership."
+        )
+
+    @staticmethod
+    def _question_difficulty(level: dict, question_index: int) -> str:
+        experienced = level.get("experience_level") == "experienced"
+        if question_index <= 2:
+            return "medium" if experienced else "easy"
+        return "hard" if experienced else "medium"
+
+    @staticmethod
+    def get_elapsed_seconds(interview: Interview) -> int:
+        """Seconds elapsed since the interview started (0 if not started)."""
+        if interview.started_at is None:
+            return 0
+        started_at = interview.started_at.replace(tzinfo=None)
+        return min(
+            INTERVIEW_DURATION_SECONDS,
+            max(0, int((datetime.utcnow() - started_at).total_seconds())),
+        )
+
     @staticmethod
     async def start_interview(
         db: AsyncSession,
@@ -245,9 +376,28 @@ class InterviewService:
                 )
 
             skill_category = candidate.skill_category
+            resume_text = resume.extracted_text if resume else ""
+
+            # Decide fresher vs experienced once and keep it for the session.
+            candidate_level = (interview.configuration or {}).get(
+                "candidate_level"
+            )
+            if not candidate_level:
+                candidate_level = await InterviewService._analyze_candidate_level(
+                    resume_text
+                )
+                interview.configuration = {
+                    **(interview.configuration or {}),
+                    "candidate_level": candidate_level,
+                }
+                db.add(interview)
+
             candidate_profile = {
                 "skill_category": skill_category,
-                "resume_text": resume.extracted_text if resume else "",
+                "resume_text": resume_text,
+                "experience_level": candidate_level["experience_level"],
+                "years_of_experience": candidate_level["years_of_experience"],
+                "seniority": candidate_level["seniority"],
             }
             answered_questions = await InterviewRepository.list_questions(
                 db=db,
@@ -283,7 +433,7 @@ class InterviewService:
             try:
                 generated = await generate_interview_question(
                     target_role=interview.role,
-                    seniority=None,
+                    seniority=candidate_level["seniority"],
                     language=(interview.configuration or {}).get(
                         "language",
                         candidate.preferred_language,
@@ -292,7 +442,14 @@ class InterviewService:
                     role_requirements=[{"skill": skill_category}],
                     interview_blueprint={
                         "topics": [skill_category],
-                        "difficulty": "medium",
+                        "difficulty": InterviewService._question_difficulty(
+                            candidate_level,
+                            interview.current_question_index + 1,
+                        ),
+                        "candidate_level": candidate_level["experience_level"],
+                        "guidance": InterviewService._level_guidance(
+                            candidate_level
+                        ),
                     },
                     covered_topics=covered_topics,
                     previous_qa=previous_qa,
@@ -573,7 +730,7 @@ class InterviewService:
         ):
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail="Complete at least 5 questions or wait until the 15-minute interview limit.",
+                detail="Complete at least 5 questions or wait until the 10-minute interview limit.",
             )
 
         return await InterviewRepository.update(

@@ -60,9 +60,11 @@ class Settings(BaseSettings):
     # FRONTEND
     # ======================================================
 
-    frontend_url: str = (
-        "http://localhost:5173"
-    )
+    frontend_url: str = "http://localhost:5173"
+
+    # Secret needed to create additional administrators after the first one.
+    # Leave unset to keep admin registration closed once an admin exists.
+    admin_registration_key: str | None = None
 
     # Optional SMTP delivery. Result publishing still works without these
     # values, but an administrator cannot send email until SMTP is configured.

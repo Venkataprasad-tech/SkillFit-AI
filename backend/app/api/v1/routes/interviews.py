@@ -21,7 +21,10 @@ from app.schemas.interview import (
     SessionReconnectResponse,
     SessionStartResponse,
 )
-from app.services.interview_service import InterviewService
+from app.services.interview_service import (
+    INTERVIEW_DURATION_SECONDS,
+    InterviewService,
+)
 
 
 router = APIRouter(
@@ -130,6 +133,9 @@ async def start_interview(
         "total_questions": interview.total_questions,
         "current_question_index": interview.current_question_index,
         "current_question": current_question,
+        "candidate_level": (interview.configuration or {}).get("candidate_level"),
+        "elapsed_seconds": InterviewService.get_elapsed_seconds(interview),
+        "duration_seconds": INTERVIEW_DURATION_SECONDS,
     }
 
 

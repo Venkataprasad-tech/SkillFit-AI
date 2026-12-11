@@ -1,0 +1,133 @@
+/* ==========================================================================
+   LandingAdminCard.css
+   Loaded AFTER LandingPage.css (see the import line in LandingPage.jsx).
+
+   1. Gives the Admin / Recruiter card its own "platinum" identity so it no
+      longer looks like the ember-orange Candidate card (the purple tint is gone).
+   2. Stops the glowing hero arc from rotating across the cards.
+   ========================================================================== */
+
+/* ---------- Hero arc: keep it as a static glow, never sweeping over cards ---------- */
+.landing-page .landing-hero::before {
+  animation: lnArcIn 1.4s var(--ln-ease) 0.2s both;
+}
+
+/* ---------- Admin card: platinum / steel identity ---------- */
+.landing-page .landing-role-card--admin {
+  --ad-hi: #f4f6fb;
+  --ad-mid: #b7bfd0;
+  --ad-lo: #7d8699;
+  --ad-glow: rgba(214, 224, 255, 0.35);
+
+  border-color: rgba(214, 224, 255, 0.16);
+  background:
+    linear-gradient(180deg, rgba(235, 240, 255, 0.07), rgba(235, 240, 255, 0.015)),
+    repeating-linear-gradient(
+      135deg,
+      transparent 0 14px,
+      rgba(255, 255, 255, 0.018) 14px 15px
+    );
+}
+
+.landing-page .landing-role-card--admin:hover {
+  border-color: rgba(226, 234, 255, 0.5);
+  box-shadow: 0 30px 70px -34px var(--ad-glow), 0 0 0 1px rgba(226, 234, 255, 0.14);
+}
+
+/* corner brackets: a "secured workspace" detail the candidate card does not have */
+.landing-page .landing-role-card--admin::after {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: 12px;
+  background:
+    linear-gradient(var(--ad-mid), var(--ad-mid)) top left / 16px 1.5px no-repeat,
+    linear-gradient(var(--ad-mid), var(--ad-mid)) top left / 1.5px 16px no-repeat,
+    linear-gradient(var(--ad-mid), var(--ad-mid)) top right / 16px 1.5px no-repeat,
+    linear-gradient(var(--ad-mid), var(--ad-mid)) top right / 1.5px 16px no-repeat,
+    linear-gradient(var(--ad-mid), var(--ad-mid)) bottom left / 16px 1.5px no-repeat,
+    linear-gradient(var(--ad-mid), var(--ad-mid)) bottom left / 1.5px 16px no-repeat,
+    linear-gradient(var(--ad-mid), var(--ad-mid)) bottom right / 16px 1.5px no-repeat,
+    linear-gradient(var(--ad-mid), var(--ad-mid)) bottom right / 1.5px 16px no-repeat;
+  opacity: 0.35;
+  transition: opacity 300ms ease, inset 300ms var(--ln-ease);
+}
+
+.landing-page .landing-role-card--admin:hover::after {
+  inset: 9px;
+  opacity: 0.8;
+}
+
+.landing-page .landing-role-card--admin .landing-role-card__light {
+  background: rgba(214, 224, 255, 0.55);
+  opacity: 0.22;
+}
+
+.landing-page .landing-role-card--admin:hover .landing-role-card__light {
+  opacity: 0.5;
+}
+
+.landing-page .landing-role-card--admin .landing-role-card__scan {
+  background: linear-gradient(transparent, #e6ecff, transparent);
+}
+
+/* icon tile: light metal with a dark glyph */
+.landing-page .landing-role-card--admin .landing-role-card__icon {
+  color: #141824;
+  background: linear-gradient(180deg, var(--ad-hi), var(--ad-mid));
+  box-shadow: 0 8px 24px -8px var(--ad-glow), 0 0 0 1px rgba(255, 255, 255, 0.4) inset;
+  border-radius: 50%;
+}
+
+.landing-page .landing-role-card--admin .landing-role-card__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px;
+  border: 1px solid rgba(214, 224, 255, 0.22);
+  border-radius: 999px;
+  color: var(--ad-mid);
+  background: rgba(214, 224, 255, 0.06);
+}
+
+.landing-page .landing-role-card--admin .landing-role-card__eyebrow::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ad-hi);
+  box-shadow: 0 0 10px var(--ad-hi);
+}
+
+.landing-page .landing-role-card--admin .landing-role-card__body h2 {
+  background: linear-gradient(180deg, #ffffff, var(--ad-mid));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.landing-page .landing-role-card--admin .landing-role-card__feature svg {
+  color: var(--ad-mid);
+}
+
+.landing-page .landing-role-card--admin .landing-role-card__footer {
+  border-top-color: rgba(214, 224, 255, 0.14);
+  color: var(--ad-hi);
+}
+
+.landing-page .landing-role-card--admin .landing-role-card__arrow {
+  color: #141824;
+  background: linear-gradient(180deg, var(--ad-hi), var(--ad-mid));
+  box-shadow: 0 6px 20px -6px var(--ad-glow);
+}
+
+.landing-page .landing-role-card--admin:focus-visible {
+  outline-color: var(--ad-mid);
+}
+
+/* ---------- Candidate card: keep it clearly ember-orange ---------- */
+.landing-page .landing-role-card--candidate .landing-role-card__footer {
+  color: #fff;
+}

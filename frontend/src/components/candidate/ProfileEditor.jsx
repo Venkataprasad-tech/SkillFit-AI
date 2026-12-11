@@ -1,10 +1,20 @@
-
 import { useEffect, useState } from "react";
+import {
+  AlertCircle,
+  Briefcase,
+  CheckCircle2,
+  Languages,
+  Mail,
+  MapPin,
+  Pencil,
+  Phone,
+  User,
+} from "lucide-react";
 import {
   getMyProfile,
   updateMyProfile,
 } from "../../services/candidateService";
-import "../../styles/candidate-profile.css";
+import "../../styles/CandidateWorkspace.css";
 
 const EMPTY_PROFILE = {
   full_name: "",
@@ -23,6 +33,7 @@ const PROFILE_FIELDS = [
     type: "text",
     required: true,
     maxLength: 150,
+    icon: User,
   },
   {
     name: "phone_number",
@@ -30,6 +41,7 @@ const PROFILE_FIELDS = [
     placeholder: "Enter your phone number",
     type: "tel",
     maxLength: 30,
+    icon: Phone,
   },
   {
     name: "district",
@@ -37,6 +49,7 @@ const PROFILE_FIELDS = [
     placeholder: "Enter your district",
     type: "text",
     maxLength: 100,
+    icon: MapPin,
   },
   {
     name: "preferred_language",
@@ -44,6 +57,7 @@ const PROFILE_FIELDS = [
     placeholder: "e.g. English",
     type: "text",
     maxLength: 50,
+    icon: Languages,
   },
   {
     name: "skill_category",
@@ -51,6 +65,7 @@ const PROFILE_FIELDS = [
     placeholder: "e.g. Generative AI",
     type: "text",
     maxLength: 100,
+    icon: Briefcase,
   },
 ];
 
@@ -183,126 +198,115 @@ const ProfileEditor = ({ onSaved }) => {
 
   if (isLoading) {
     return (
-      <div className="profile-editor__state" role="status">
+      <div className="cw-state" role="status">
         Loading your profile...
       </div>
     );
   }
 
   return (
-    <form
-      className="profile-editor"
-      onSubmit={handleSubmit}
-      noValidate
-    >
-      <div className="profile-editor__header">
+    <form onSubmit={handleSubmit} noValidate>
+      <div className="cw-heading">
         <div>
-          <h3 className="profile-editor__title">
-            Personal details
-          </h3>
-
-          <p className="profile-editor__description">
+          <h2>Personal details</h2>
+          <p>
             {isEditing
               ? "Update your details below and save your changes."
-              : "Your details are currently read-only."}
+              : "Your details are currently read-only. Update your personal details, preferred language, location, and skill category."}
           </p>
         </div>
 
         {!isEditing && (
           <button
             type="button"
-            className="profile-editor__button profile-editor__button--primary"
+            className="cw-btn cw-btn--primary"
             onClick={handleEdit}
           >
+            <Pencil size={16} />
             Edit Profile
           </button>
         )}
       </div>
 
       {error && (
-        <div
-          className="profile-editor__message profile-editor__message--error"
-          role="alert"
-        >
+        <div className="cw-message cw-message--error" role="alert">
+          <AlertCircle size={17} />
           {error}
         </div>
       )}
 
       {success && (
-        <div
-          className="profile-editor__message profile-editor__message--success"
-          role="status"
-        >
+        <div className="cw-message cw-message--success" role="status">
+          <CheckCircle2 size={17} />
           {success}
         </div>
       )}
 
-      <div className="profile-editor__grid">
-        {PROFILE_FIELDS.map((field) => (
-          <div
-            className="profile-editor__field"
-            key={field.name}
-          >
-            <label htmlFor={`profile-${field.name}`}>
-              {field.label}
-              {field.required && (
-                <span className="profile-editor__required">
-                  {" "}*
-                </span>
-              )}
-            </label>
+      <div className="cw-form__grid">
+        {PROFILE_FIELDS.map((field) => {
+          const Icon = field.icon;
 
+          return (
+            <div className="cw-field" key={field.name}>
+              <label htmlFor={`profile-${field.name}`}>
+                {field.label.toUpperCase()}
+                {field.required && (
+                  <span className="cw-field__req"> *</span>
+                )}
+              </label>
+
+              <div className="cw-field__box">
+                <Icon size={17} />
+                <input
+                  id={`profile-${field.name}`}
+                  name={field.name}
+                  type={field.type}
+                  value={form[field.name]}
+                  placeholder={field.placeholder}
+                  onChange={handleChange}
+                  readOnly={!isEditing}
+                  required={field.required}
+                  maxLength={field.maxLength}
+                  autoComplete={
+                    field.name === "full_name"
+                      ? "name"
+                      : field.name === "phone_number"
+                        ? "tel"
+                        : "off"
+                  }
+                  className="cw-input"
+                />
+              </div>
+            </div>
+          );
+        })}
+
+        <div className="cw-field">
+          <label htmlFor="profile-email">EMAIL ADDRESS</label>
+
+          <div className="cw-field__box">
+            <Mail size={17} />
             <input
-              id={`profile-${field.name}`}
-              name={field.name}
-              type={field.type}
-              value={form[field.name]}
-              placeholder={field.placeholder}
-              onChange={handleChange}
-              readOnly={!isEditing}
-              required={field.required}
-              maxLength={field.maxLength}
-              autoComplete={
-                field.name === "full_name"
-                  ? "name"
-                  : field.name === "phone_number"
-                    ? "tel"
-                    : "off"
-              }
-              className={
-                isEditing
-                  ? "profile-editor__input"
-                  : "profile-editor__input profile-editor__input--readonly"
-              }
+              id="profile-email"
+              name="email"
+              type="email"
+              value={form.email}
+              readOnly
+              className="cw-input"
             />
           </div>
-        ))}
 
-        <div className="profile-editor__field">
-          <label htmlFor="profile-email">
-            Email address
-          </label>
-
-          <input
-            id="profile-email"
-            name="email"
-            type="email"
-            value={form.email}
-            readOnly
-            className="profile-editor__input profile-editor__input--readonly"
-          />
-
-          <p className="profile-editor__hint">
+          <p className="cw-field__hint">
             Email changes require a separate verification process.
           </p>
         </div>
       </div>
 
       {isEditing && (
-        <div className="profile-editor__actions">
+        <div className="cw-form__actions">
           <button
             type="button"
-            className="profile-editor__button profile-editor__button--secondary"
+            className="cw-btn cw-btn--ghost"
             onClick={handleCancel}
             disabled={isSaving}
           >
@@ -311,7 +315,7 @@ const ProfileEditor = ({ onSaved }) => {
 
           <button
             type="submit"
-            className="profile-editor__button profile-editor__button--primary"
+            className="cw-btn cw-btn--primary"
             disabled={isSaving}
           >
             {isSaving ? "Saving..." : "Save Changes"}

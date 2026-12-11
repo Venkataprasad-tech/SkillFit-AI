@@ -161,6 +161,12 @@ const LandingPage = () => {
         </div>
 
 
+        <nav className="landing-nav" aria-label="Page sections">
+          <a href="#workspace">Workspaces</a>
+          <a href="#process">How it works</a>
+        </nav>
+
+
         <div className="landing-system-status">
           <span className="landing-system-status__dot" />
           AI Assessment Engine Online
@@ -194,6 +200,18 @@ const LandingPage = () => {
         </p>
 
 
+        <div className="landing-hero__cta">
+          <a href="#workspace" className="landing-btn landing-btn--primary">
+            Choose your workspace
+            <ArrowRight size={16} />
+          </a>
+
+          <a href="#process" className="landing-btn landing-btn--ghost">
+            How it works
+          </a>
+        </div>
+
+
         <div className="landing-hero__meta">
 
           <span>
@@ -217,7 +235,7 @@ const LandingPage = () => {
 
 
       {/* Role selection */}
-      <section className="landing-selection">
+      <section className="landing-selection" id="workspace">
 
         <div className="landing-selection__heading">
 
@@ -254,7 +272,7 @@ const LandingPage = () => {
 
 
       {/* Process */}
-      <section className="landing-process">
+      <section className="landing-process" id="process">
 
         <div className="landing-process__item">
           <span>01</span>

@@ -1,39 +1,53 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import {
-  Fingerprint,
-  LockKeyhole,
-  Mail,
-  ShieldCheck,
-  UserRound,
-} from "lucide-react";
+import { ArrowRight, Mail, ShieldCheck, UserRound } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
 import {
   adminSignup,
-  adminSignupAvailability,
+  adminSignupStatus,
 } from "../services/authService";
-import "../styles/auth.css";
+import {
+  AuthHeader,
+  PasswordField,
+  SignupVisual,
+} from "../components/auth/AdminAuthParts";
 import "../styles/global.css";
+import "../styles/AdminAuth.css";
+
+// Cosmetic strength hint only; the real rules are enforced in handleSubmit.
+const getStrength = (password) => {
+  let score = 0;
+  if (password.length >= 12) score += 1;
+  if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score += 1;
+  if (/\d/.test(password)) score += 1;
+  if (/[^A-Za-z0-9]/.test(password)) score += 1;
+  return password ? Math.max(1, score) : 0;
+};
+
+const STRENGTH_LABELS = ["", "Weak", "Fair", "Good", "Strong"];
 
 const AdminSignup = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
-  const [available, setAvailable] = useState(null);
+
+  // null = still checking, otherwise { available, requires_key }
+  const [status, setStatus] = useState(null);
   const [form, setForm] = useState({
     full_name: "",
     email: "",
     password: "",
     confirm_password: "",
+    registration_key: "",
   });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
-    adminSignupAvailability()
-      .then((isAvailable) => {
-        if (active) setAvailable(isAvailable);
+    adminSignupStatus()
+      .then((data) => {
+        if (active) setStatus(data);
       })
       .catch((requestError) => {
         if (active) {
@@ -48,48 +62,51 @@ const AdminSignup = () => {
     };
   }, []);
 
-  if (available === false) {
+  /* ---------- Registration closed (no key configured) ---------- */
+  if (status && status.available === false) {
     return (
-      <main className="auth-page admin-auth-page">
-        <header className="auth-header">
-          <Link to="/" className="auth-brand">
-            <div className="auth-brand__mark">
-              <div className="auth-brand__mark-inner">
-                <Fingerprint size={21} />
-              </div>
-            </div>
-            <div>
-              <div className="auth-brand__name">
-                Skill<span>Fit</span> AI
-              </div>
-              <div className="auth-brand__tagline">
-                Smart Workforce Assessment
-              </div>
-            </div>
-          </Link>
-        </header>
-        <section className="auth-shell admin-auth-shell">
-          <div className="auth-card admin-auth-card">
-            <aside className="auth-card__visual">
-              <div className="auth-card__eyebrow">
-                <ShieldCheck size={14} />
-                ADMINISTRATOR ACCESS
-              </div>
-              <h1>Registration is closed.</h1>
-              <p>
-                The initial administrator account has already been created.
-                Ask an existing administrator to provision any additional
-                access.
+      <main className="aa-page">
+        <AuthHeader status="Registration closed" />
+        <section className="aa-shell">
+          <div className="aa-card aa-card--signup">
+            <section className="aa-panel">
+              <span className="aa-kicker">SECURE WORKSPACE</span>
+              <h2>Admin signup unavailable</h2>
+              <p className="aa-panel__lead">
+                {error || "Admin accounts are provisioned by an existing administrator."}
               </p>
-            </aside>
-            <section className="auth-form-panel">
-              <div className="auth-form-header">
-                <span className="auth-form-kicker">SECURE WORKSPACE</span>
-                <h2>Admin signup unavailable</h2>
-                <p>{error || "Admin accounts are bootstrap-only."}</p>
-              </div>
-              <Link className="auth-primary-button admin-auth-link" to="/admin/login">
+              <Link className="aa-button" to="/admin/login">
                 Return to admin sign in
+                <ArrowRight size={18} />
+              </Link>
+            </section>
+            <SignupVisual
+              eyebrow="ADMINISTRATOR ACCESS"
+              title="Registration"
+              highlight=" is closed."
+              text="The initial administrator account has already been created. Ask an existing administrator to provision any additional access."
+            />
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  /* ---------- Could not reach the server ---------- */
+  if (status === null && error) {
+    return (
+      <main className="aa-page">
+        <AuthHeader status="Recruiter Workspace" />
+        <section className="aa-shell">
+          <div className="aa-card aa-card--single">
+            <section className="aa-panel">
+              <h2>Unable to check registration</h2>
+              <p className="aa-panel__lead" role="alert">
+                {error}
+              </p>
+              <Link className="aa-button" to="/admin/login">
+                Return to admin sign in
+                <ArrowRight size={18} />
               </Link>
             </section>
           </div>
@@ -98,35 +115,17 @@ const AdminSignup = () => {
     );
   }
 
-  if (available === null && error) {
+  /* ---------- Loading ---------- */
+  if (status === null) {
     return (
-      <main className="auth-page admin-auth-page">
-        <section className="auth-shell admin-auth-shell">
-          <div className="auth-card admin-auth-card">
-            <section className="auth-form-panel">
-              <div className="auth-form-header">
-                <h2>Unable to check registration</h2>
-                <p role="alert">{error}</p>
-              </div>
-              <Link className="auth-primary-button admin-auth-link" to="/admin/login">
-                Return to admin sign in
-              </Link>
-            </section>
-          </div>
-        </section>
+      <main className="aa-page">
+        <AuthHeader status="Recruiter Workspace" />
+        <div className="aa-state">Checking administrator registration…</div>
       </main>
     );
   }
 
-  if (available === null) {
-    return (
-      <main className="auth-page admin-auth-page">
-        <div className="auth-form-header">
-          <h2>Checking administrator registration…</h2>
-        </div>
-      </main>
-    );
-  }
+  const requiresKey = Boolean(status.requires_key);
 
   const handleChange = (event) => {
     setForm((current) => ({
@@ -139,6 +138,7 @@ const AdminSignup = () => {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
+
     if (form.password.length < 12) {
       setError("Use a password with at least 12 characters.");
       return;
@@ -147,14 +147,23 @@ const AdminSignup = () => {
       setError("Passwords do not match.");
       return;
     }
+    if (requiresKey && !form.registration_key.trim()) {
+      setError("Enter the admin registration key.");
+      return;
+    }
 
     setLoading(true);
     try {
-      const tokens = await adminSignup({
+      const payload = {
         full_name: form.full_name.trim(),
         email: form.email.trim(),
         password: form.password,
-      });
+      };
+      if (requiresKey) {
+        payload.registration_key = form.registration_key.trim();
+      }
+
+      const tokens = await adminSignup(payload);
       await login(tokens, "admin");
       navigate("/admin", { replace: true });
     } catch (requestError) {
@@ -168,60 +177,43 @@ const AdminSignup = () => {
     }
   };
 
+  const strength = getStrength(form.password);
+
   return (
-    <main className="auth-page admin-auth-page">
-      <header className="auth-header">
-        <Link to="/" className="auth-brand">
-          <div className="auth-brand__mark">
-            <div className="auth-brand__mark-inner">
-              <Fingerprint size={21} />
-            </div>
-          </div>
-          <div>
-            <div className="auth-brand__name">
-              Skill<span>Fit</span> AI
-            </div>
-            <div className="auth-brand__tagline">
-              Smart Workforce Assessment
-            </div>
-          </div>
-        </Link>
-        <div className="auth-status">
-          <span className="auth-status__dot" />
-          First administrator setup
-        </div>
-      </header>
-      <section className="auth-shell admin-auth-shell">
-        <div className="auth-card admin-auth-card">
-          <aside className="auth-card__visual">
-            <div className="auth-card__eyebrow">
-              <ShieldCheck size={14} />
-              INITIAL ADMINISTRATOR
-            </div>
-            <h1>
-              Set up your
-              <span> hiring workspace.</span>
-            </h1>
-            <p>
-              This one-time signup secures the first administrator account.
-              Further public registration will be disabled.
+    <main className="aa-page">
+      <AuthHeader
+        status={requiresKey ? "Admin registration" : "Administrator setup"}
+      />
+
+      <section className="aa-shell">
+        <div className="aa-card aa-card--signup">
+          {/* LEFT: form */}
+          <section className="aa-panel">
+            <span className="aa-kicker">
+              {requiresKey ? "ADMIN REGISTRATION" : "BOOTSTRAP SIGN UP"}
+            </span>
+            <h2>Create administrator account</h2>
+            <p className="aa-panel__lead">
+              {requiresKey
+                ? "Use your work email, a strong password and the admin registration key."
+                : "Use your work email and a strong password."}
             </p>
-          </aside>
-          <section className="auth-form-panel">
-            <div className="auth-form-header">
-              <span className="auth-form-kicker">BOOTSTRAP SIGN UP</span>
-              <h2>Create administrator account</h2>
-              <p>Use your work email and a strong password.</p>
-            </div>
-            {error && <div className="auth-error" role="alert">{error}</div>}
-            <form className="auth-form" onSubmit={handleSubmit}>
-              <div className="auth-input-group">
+
+            {error && (
+              <div className="aa-error" role="alert">
+                {error}
+              </div>
+            )}
+
+            <form className="aa-form" onSubmit={handleSubmit}>
+              <div className="aa-field">
                 <label htmlFor="admin-name">Full name</label>
-                <div className="auth-input">
+                <div className="aa-input">
                   <UserRound size={18} />
                   <input
                     id="admin-name"
                     name="full_name"
+                    placeholder="Your full name"
                     value={form.full_name}
                     onChange={handleChange}
                     autoComplete="name"
@@ -231,14 +223,16 @@ const AdminSignup = () => {
                   />
                 </div>
               </div>
-              <div className="auth-input-group">
+
+              <div className="aa-field">
                 <label htmlFor="admin-signup-email">Email address</label>
-                <div className="auth-input">
+                <div className="aa-input">
                   <Mail size={18} />
                   <input
                     id="admin-signup-email"
                     name="email"
                     type="email"
+                    placeholder="admin@company.com"
                     value={form.email}
                     onChange={handleChange}
                     autoComplete="email"
@@ -246,54 +240,78 @@ const AdminSignup = () => {
                   />
                 </div>
               </div>
-              <div className="auth-input-group">
-                <label htmlFor="admin-signup-password">Password</label>
-                <div className="auth-input">
-                  <LockKeyhole size={18} />
-                  <input
-                    id="admin-signup-password"
-                    name="password"
-                    type="password"
-                    value={form.password}
-                    onChange={handleChange}
-                    autoComplete="new-password"
-                    minLength={12}
-                    maxLength={128}
-                    required
-                  />
-                </div>
+
+              <div className="aa-row">
+                <PasswordField
+                  id="admin-signup-password"
+                  name="password"
+                  label="Password"
+                  placeholder="12+ characters"
+                  value={form.password}
+                  onChange={handleChange}
+                  autoComplete="new-password"
+                  minLength={12}
+                  maxLength={128}
+                />
+
+                <PasswordField
+                  id="admin-confirm-password"
+                  name="confirm_password"
+                  label="Confirm password"
+                  placeholder="Repeat password"
+                  value={form.confirm_password}
+                  onChange={handleChange}
+                  autoComplete="new-password"
+                  minLength={12}
+                  maxLength={128}
+                />
               </div>
-              <div className="auth-input-group">
-                <label htmlFor="admin-confirm-password">
-                  Confirm password
-                </label>
-                <div className="auth-input">
-                  <LockKeyhole size={18} />
-                  <input
-                    id="admin-confirm-password"
-                    name="confirm_password"
-                    type="password"
-                    value={form.confirm_password}
-                    onChange={handleChange}
-                    autoComplete="new-password"
-                    minLength={12}
-                    maxLength={128}
-                    required
-                  />
+
+              {strength > 0 && (
+                <div className={`aa-meter aa-meter--${strength}`}>
+                  <div className="aa-meter__bars" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                  </div>
+                  <span>{STRENGTH_LABELS[strength]}</span>
                 </div>
-              </div>
-              <button
-                type="submit"
-                className="auth-primary-button"
-                disabled={loading}
-              >
+              )}
+
+              {requiresKey && (
+                <PasswordField
+                  id="admin-registration-key"
+                  name="registration_key"
+                  label="Admin registration key"
+                  placeholder="Provided by your administrator"
+                  value={form.registration_key}
+                  onChange={handleChange}
+                  autoComplete="off"
+                  maxLength={256}
+                />
+              )}
+
+              <button type="submit" className="aa-button" disabled={loading}>
                 {loading ? "Creating account…" : "Create admin account"}
+                {!loading && <ArrowRight size={18} />}
               </button>
             </form>
-            <p className="auth-footer-link">
-              Already set up? <Link to="/admin/login">Sign in</Link>
+
+            <div className="aa-secure">
+              <ShieldCheck size={14} />
+              {requiresKey
+                ? "Protected by an admin registration key"
+                : "One-time setup · registration locks afterwards"}
+            </div>
+
+            <p className="aa-footer-link">
+              Already have an account? <Link to="/admin/login">Sign in</Link>
             </p>
           </section>
+
+          {/* RIGHT: icons + illustration */}
+          <SignupVisual />
         </div>
       </section>
     </main>

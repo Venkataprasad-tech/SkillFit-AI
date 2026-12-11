@@ -1,3 +1,5 @@
+import hmac
+
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -35,7 +37,12 @@ async def admin_signup_availability(
     db: AsyncSession = Depends(get_db),
 ):
     count = await db.scalar(select(func.count()).select_from(Admin))
-    return {"available": count == 0}
+    key_configured = bool(settings.admin_registration_key)
+    return {
+        # Open for the first admin, or for more admins when a key is set.
+        "available": count == 0 or key_configured,
+        "requires_key": count > 0,
+    }
 
 
 @router.post(
@@ -60,12 +67,31 @@ async def admin_signup(
 
     count = await db.scalar(select(func.count()).select_from(Admin))
     if count:
-        raise HTTPException(
-            status_code=403,
-            detail="Admin registration is closed. Contact an existing administrator.",
-        )
+        expected_key = settings.admin_registration_key
+        provided_key = payload.registration_key or ""
+        if not expected_key:
+            raise HTTPException(
+                status_code=403,
+                detail="Admin registration is closed. Contact an existing administrator.",
+            )
+        if not hmac.compare_digest(
+            provided_key.encode("utf-8"),
+            expected_key.encode("utf-8"),
+        ):
+            raise HTTPException(
+                status_code=403,
+                detail="Invalid admin registration key.",
+            )
 
     email = str(payload.email).lower()
+    existing = await db.scalar(
+        select(Admin).where(func.lower(Admin.email) == email)
+    )
+    if existing:
+        raise HTTPException(
+            status_code=409,
+            detail="An administrator with this email already exists.",
+        )
     admin = Admin(
         full_name=full_name,
         email=email,

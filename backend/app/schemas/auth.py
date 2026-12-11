@@ -54,6 +54,8 @@ class AdminSignupRequest(BaseModel):
     full_name: str = Field(min_length=2, max_length=255)
     email: EmailStr
     password: str = Field(min_length=12, max_length=128)
+    # Required only when an administrator already exists.
+    registration_key: str | None = Field(default=None, max_length=256)
 
 
 # ==========================================================

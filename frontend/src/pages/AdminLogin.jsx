@@ -1,133 +1,107 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Fingerprint, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
+import { ArrowRight, Mail, ShieldCheck, UserPlus } from "lucide-react";
 
 import {
   adminLogin,
-  adminSignupAvailability,
+  adminSignupStatus,
 } from "../services/authService";
 import { useAuth } from "../context/AuthContext";
-import "../styles/auth.css";
+import {
+  AuthHeader,
+  LoginVisual,
+  PasswordField,
+} from "../components/auth/AdminAuthParts";
 import "../styles/global.css";
-
+import "../styles/AdminAuth.css";
 
 const AdminLogin = () => {
   const navigate = useNavigate();
-
   const { login } = useAuth();
 
   const [form, setForm] = useState({
     email: "",
     password: "",
   });
-
   const [error, setError] = useState("");
-  const [signupAvailable, setSignupAvailable] = useState(false);
+  const [signup, setSignup] = useState({ available: false, requires_key: false });
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
-    adminSignupAvailability()
-      .then((available) => {
-        if (active) setSignupAvailable(available);
+    adminSignupStatus()
+      .then((data) => {
+        if (active) {
+          setSignup({
+            available: Boolean(data?.available),
+            requires_key: Boolean(data?.requires_key),
+          });
+        }
       })
       .catch(() => {
-        if (active) setSignupAvailable(false);
+        if (active) setSignup({ available: false, requires_key: false });
       });
     return () => {
       active = false;
     };
   }, []);
 
-
   const handleChange = (event) => {
-    setForm({
-      ...form,
-      [event.target.name]: event.target.value,
-    });
+    const { name, value } = event.target;
+    setForm((current) => ({ ...current, [name]: value }));
+    setError("");
   };
-
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-
     setError("");
     setLoading(true);
 
     try {
-      const tokens = await adminLogin(form);
-
+      const tokens = await adminLogin({
+        email: form.email.trim(),
+        password: form.password,
+      });
       await login(tokens, "admin");
-
       navigate("/admin", { replace: true });
-    } catch (error) {
+    } catch (requestError) {
       setError(
-        error.response?.data?.detail ||
-        "Admin login failed"
+        requestError?.response?.data?.detail ||
+          requestError?.message ||
+          "Admin login failed"
       );
     } finally {
       setLoading(false);
     }
   };
 
-
   return (
-    <main className="auth-page admin-auth-page">
-      <header className="auth-header">
-        <Link to="/" className="auth-brand">
-          <div className="auth-brand__mark">
-            <div className="auth-brand__mark-inner">
-              <Fingerprint size={21} />
-            </div>
-          </div>
-          <div>
-            <div className="auth-brand__name">
-              Skill<span>Fit</span> AI
-            </div>
-            <div className="auth-brand__tagline">
-              Smart Workforce Assessment
-            </div>
-          </div>
-        </Link>
-        <div className="auth-status">
-          <span className="auth-status__dot" />
-          Recruiter Workspace
-        </div>
-      </header>
+    <main className="aa-page">
+      <AuthHeader status="Administrator sign in" />
 
-      <section className="auth-shell admin-auth-shell">
-        <div className="auth-card admin-auth-card">
-          <aside className="auth-card__visual">
-            <div className="auth-card__eyebrow">
-              <ShieldCheck size={14} />
-              ADMINISTRATOR ACCESS
-            </div>
-            <h1>
-              Manage hiring
-              <span> with confidence.</span>
-            </h1>
-            <p>
-              Secure access to the SkillFit AI recruitment workspace.
+      <section className="aa-shell">
+        <div className="aa-card aa-card--login">
+          {/* LEFT: icons + illustration */}
+          <LoginVisual />
+
+          {/* RIGHT: form */}
+          <section className="aa-panel">
+            <span className="aa-kicker">RECRUITER SIGN IN</span>
+            <h2>Administrator login</h2>
+            <p className="aa-panel__lead">
+              Enter your administrator credentials to continue.
             </p>
-          </aside>
-
-          <section className="auth-form-panel">
-            <div className="auth-form-header">
-              <span className="auth-form-kicker">RECRUITER SIGN IN</span>
-              <h2>Administrator login</h2>
-              <p>Enter your administrator credentials to continue.</p>
-            </div>
 
             {error && (
-              <div className="auth-error" role="alert">
+              <div className="aa-error" role="alert">
                 {error}
               </div>
             )}
 
-            <form className="auth-form" onSubmit={handleSubmit}>
-              <div className="auth-input-group">
+            <form className="aa-form" onSubmit={handleSubmit}>
+              <div className="aa-field">
                 <label htmlFor="admin-email">Email address</label>
-                <div className="auth-input">
+                <div className="aa-input">
                   <Mail size={18} />
                   <input
                     id="admin-email"
@@ -142,30 +116,48 @@ const AdminLogin = () => {
                 </div>
               </div>
 
-              <div className="auth-input-group">
-                <label htmlFor="admin-password">Password</label>
-                <div className="auth-input">
-                  <LockKeyhole size={18} />
-                  <input
-                    id="admin-password"
-                    name="password"
-                    type="password"
-                    placeholder="Enter your password"
-                    value={form.password}
-                    onChange={handleChange}
-                    autoComplete="current-password"
-                    required
-                  />
-                </div>
-              </div>
+              <PasswordField
+                id="admin-password"
+                name="password"
+                label="Password"
+                placeholder="Enter your password"
+                value={form.password}
+                onChange={handleChange}
+                autoComplete="current-password"
+              />
 
-              <button type="submit" className="auth-primary-button" disabled={loading}>
+              <button type="submit" className="aa-button" disabled={loading}>
                 {loading ? "Signing in…" : "Sign in"}
+                {!loading && <ArrowRight size={18} />}
               </button>
             </form>
-            {signupAvailable && (
-              <p className="auth-footer-link">
-                First time here? <Link to="/admin/signup">Create the admin account</Link>
+
+            <div className="aa-secure">
+              <ShieldCheck size={14} />
+              Protected recruiter workspace
+            </div>
+
+            {signup.available ? (
+              <>
+                <div className="aa-divider">
+                  <span>New administrator?</span>
+                </div>
+
+                <Link to="/admin/signup" className="aa-button aa-button--ghost">
+                  <UserPlus size={18} />
+                  Create admin account
+                </Link>
+
+                <p className="aa-hint">
+                  {signup.requires_key
+                    ? "You will need the admin registration key from your administrator."
+                    : "First-time setup is available. Create the initial administrator."}
+                </p>
+              </>
+            ) : (
+              <p className="aa-hint">
+                Need access? Ask an existing administrator to create your
+                account.
               </p>
             )}
           </section>
@@ -174,6 +166,5 @@ const AdminLogin = () => {
     </main>
   );
 };
-
 
 export default AdminLogin;

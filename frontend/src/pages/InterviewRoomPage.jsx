@@ -2,10 +2,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
+  Bot,
+  Briefcase,
   Camera,
   CameraOff,
+  Check,
   CheckCircle2,
   Clock3,
+  GraduationCap,
   LoaderCircle,
   Mic,
   MicOff,
@@ -29,10 +33,17 @@ import {
 } from "../services/interviewService";
 import "../styles/InterviewPage.css";
 import "../styles/global.css";
+import "../styles/InterviewRoomPage.css";
 
 const TRANSCRIPTION_SEGMENT_MS = 5000;
-const INTERVIEW_TARGET_SECONDS = 15 * 60;
+// Interview length: 10 minutes. Keep in sync with INTERVIEW_DURATION_SECONDS in the backend.
+const INTERVIEW_TARGET_SECONDS = 10 * 60;
+const MIN_ANSWERS_TO_FINISH = 5;
+// Timer is white until 5 minutes are left, then turns red.
+const TIMER_WARNING_SECONDS = 5 * 60;
 const SPEECH_LOCALES = { en: "en-IN", kn: "kn-IN", hi: "hi-IN" };
+const RING_RADIUS = 52;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 const getPreferredVoice = (voices, language) => {
   const priorities = {
@@ -59,16 +70,55 @@ const appendText = (current, next) =>
   [current.trim(), next.trim()].filter(Boolean).join(" ");
 
 const formatTime = (seconds) => {
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = seconds % 60;
+  const safeSeconds = Math.max(0, Math.floor(seconds));
+  const minutes = Math.floor(safeSeconds / 60);
+  const remainingSeconds = safeSeconds % 60;
   return `${String(minutes).padStart(2, "0")}:${String(
     remainingSeconds
   ).padStart(2, "0")}`;
 };
 
+/**
+ * The API returns UTC datetimes, sometimes without a "Z" suffix.
+ * `new Date("2026-12-09T10:00:00")` is parsed as LOCAL time, which shifted the
+ * timer by the user's UTC offset (e.g. +5:30 in India -> 333:33 elapsed).
+ * Treat timestamps without a timezone as UTC.
+ */
+const parseServerTime = (value) => {
+  if (!value) return NaN;
+  const text = String(value).trim();
+  const hasTimezone = /(Z|[+-]\d{2}:?\d{2})$/i.test(text);
+  return new Date(hasTimezone ? text : `${text}Z`).getTime();
+};
+
 const getErrorMessage = (error, fallback) => {
   const detail = error?.response?.data?.detail;
   return typeof detail === "string" ? detail : error?.message || fallback;
+};
+
+const describeCandidateLevel = (level) => {
+  if (!level) return null;
+
+  const years = Number(level.years_of_experience);
+  const hasYears = Number.isFinite(years) && years > 0;
+  const isExperienced = level.experience_level === "experienced";
+  const yearsText = hasYears
+    ? `${Number.isInteger(years) ? years : years.toFixed(1)} ${
+        years === 1 ? "year" : "years"
+      }`
+    : null;
+
+  return {
+    isExperienced,
+    title: isExperienced ? "Experienced" : "Fresher",
+    detail: isExperienced
+      ? yearsText
+        ? `${yearsText} of experience`
+        : "Professional experience"
+      : "0 years · entry level",
+    summary: level.summary || "",
+    seniority: level.seniority || "",
+  };
 };
 
 const InterviewRoomPage = () => {
@@ -127,6 +177,7 @@ const InterviewRoomPage = () => {
   const isSingleCandidateVisible = faceCount === 1;
   const isQuestionAudioActive =
     speechStatus === "loading" || speechStatus === "speaking";
+  const isAiSpeaking = speechStatus === "speaking";
   const hasFaceCountIssue =
     !isComplete &&
     !isFaceDetectionLoading &&
@@ -230,20 +281,36 @@ const InterviewRoomPage = () => {
     }
   }, [mediaStream]);
 
+  // Interview clock. Starts from the server's elapsed time (0 for a new
+  // interview) and ticks locally, so the user's timezone/clock never matters.
   useEffect(() => {
-    if (!session?.started_at || session.status === "completed") {
-      return undefined;
-    }
+    if (!session || session.status === "completed") return undefined;
 
-    const startedAt = new Date(session.started_at).getTime();
-    const intervalId = window.setInterval(() => {
-      setElapsedSeconds(
-        Math.max(0, Math.floor((Date.now() - startedAt) / 1000))
-      );
-    }, 1000);
+    let baseElapsed = Number(session.elapsed_seconds);
+    if (!Number.isFinite(baseElapsed)) {
+      const startedAt = parseServerTime(session.started_at);
+      baseElapsed = Number.isNaN(startedAt)
+        ? 0
+        : (Date.now() - startedAt) / 1000;
+    }
+    baseElapsed = Math.max(0, baseElapsed);
+    const anchor = Date.now();
+
+    const tick = () => {
+      const elapsed = Math.floor(baseElapsed + (Date.now() - anchor) / 1000);
+      setElapsedSeconds(Math.min(INTERVIEW_TARGET_SECONDS, elapsed));
+    };
+
+    tick();
+    const intervalId = window.setInterval(tick, 1000);
 
     return () => window.clearInterval(intervalId);
-  }, [session?.started_at, session?.status]);
+  }, [
+    session?.interview_id,
+    session?.started_at,
+    session?.elapsed_seconds,
+    session?.status,
+  ]);
 
   const handleFinishInterview = useCallback(async () => {
     if (finishRequestRef.current) return;
@@ -661,11 +728,17 @@ const InterviewRoomPage = () => {
   }
 
   const question = session.current_question;
-  const questionIndex = question?.question_index || session.current_question_index;
+  const questionIndex =
+    question?.question_index || session.current_question_index;
+  const totalQuestions = session.total_questions || MIN_ANSWERS_TO_FINISH;
   const remainingSeconds = Math.max(
     0,
     INTERVIEW_TARGET_SECONDS - elapsedSeconds
   );
+  const isTimeLow = remainingSeconds < TIMER_WARNING_SECONDS;
+  const timerProgress = remainingSeconds / INTERVIEW_TARGET_SECONDS;
+  const ringOffset = RING_CIRCUMFERENCE * (1 - timerProgress);
+  const candidateLevel = describeCandidateLevel(session.candidate_level);
   const canSubmit = Boolean(
     answer.trim() &&
       answerSubmitted === false &&
@@ -674,15 +747,25 @@ const InterviewRoomPage = () => {
       !isSubmitting
   );
   const canFinishInterview =
-    answeredCount >= 5 ||
+    answeredCount >= MIN_ANSWERS_TO_FINISH ||
     elapsedSeconds >= INTERVIEW_TARGET_SECONDS;
 
-  return (
-    <main className="interview-page interview-room-page">
-      <div className="interview-bg interview-bg--blue" aria-hidden="true" />
-      <div className="interview-bg interview-bg--purple" aria-hidden="true" />
-      <div className="interview-grid" aria-hidden="true" />
+  let aiState = { key: "idle", label: "Ready" };
+  if (isAiSpeaking) aiState = { key: "speaking", label: "Speaking" };
+  else if (speechStatus === "loading")
+    aiState = { key: "thinking", label: "Preparing" };
+  else if (isRecording) aiState = { key: "listening", label: "Listening" };
+  else if (isTranscribing)
+    aiState = { key: "thinking", label: "Transcribing" };
 
+  return (
+    <main className="interview-page interview-room-page rm-page">
+      {/* rising horizon arc behind the room (decorative) */}
+      <span className="rm-horizon" aria-hidden="true">
+        <span className="rm-horizon__ring" />
+      </span>
+
+      {/* ---------- Floating header (same pill as the other interview pages) ---------- */}
       <header className="interview-header">
         <div className="interview-brand">
           <div className="interview-brand__mark">
@@ -693,7 +776,7 @@ const InterviewRoomPage = () => {
               Skill<span>Fit</span> AI
             </div>
             <div className="interview-brand__tagline">
-              Smart Workforce Assessment
+              AI-Powered Workforce Assessment
             </div>
           </div>
         </div>
@@ -706,394 +789,530 @@ const InterviewRoomPage = () => {
         </div>
       </header>
 
-      <section className="interview-room-layout">
-        <aside className="interview-room-sidebar">
-          <section className="room-camera-card">
-            <div className="room-camera-preview">
-              {mediaStream && !isComplete ? (
-                <video
-                  ref={videoRef}
-                  className="camera-preview-video"
-                  autoPlay
-                  muted
-                  playsInline
-                />
-              ) : (
-                <div className="camera-preview-placeholder">
-                  {isComplete ? (
-                    <CheckCircle2 size={24} />
-                  ) : (
-                    <LoaderCircle size={24} className="spin-icon" />
-                  )}
-                  <span>
-                    {isComplete
-                      ? "Camera stopped"
-                      : cameraError || "Connecting camera..."}
+      <section className="rm-layout">
+        {/* ================= STATUS BAR: role · question track · clock ================= */}
+        <div className="rm-bar">
+          <div className="rm-bar__role">
+            <span className="rm-role">
+              <ShieldCheck size={15} />
+              <span>{session.role || "AI Interview"}</span>
+            </span>
+          </div>
+
+          <div
+            className="rm-track"
+            role="progressbar"
+            aria-valuenow={questionIndex}
+            aria-valuemin={0}
+            aria-valuemax={totalQuestions}
+            aria-label="Interview question progress"
+          >
+            {Array.from({ length: totalQuestions }).map((_, index) => {
+              const step = index + 1;
+              const state = isComplete
+                ? "done"
+                : step < questionIndex
+                  ? "done"
+                  : step === questionIndex
+                    ? "current"
+                    : "todo";
+              return (
+                <span key={step} className="rm-track__step">
+                  <span className={`rm-track__node rm-track__node--${state}`}>
+                    {state === "done" ? (
+                      <Check size={13} strokeWidth={3} />
+                    ) : (
+                      step
+                    )}
                   </span>
-                </div>
-              )}
-              {isRecording && (
-                <span className="room-recording-badge">
-                  <span />
-                  REC
+                  {step < totalQuestions && (
+                    <span
+                      className={`rm-track__line ${
+                        state === "done" ? "rm-track__line--done" : ""
+                      }`}
+                    />
+                  )}
                 </span>
-              )}
+              );
+            })}
+          </div>
+
+          <div
+            className={`rm-clock ${isTimeLow ? "rm-clock--low" : ""}`}
+            role="timer"
+            aria-label={`Time remaining ${formatTime(remainingSeconds)}`}
+          >
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle
+                className="rm-clock__track"
+                cx="60"
+                cy="60"
+                r={RING_RADIUS}
+              />
+              <circle
+                className="rm-clock__value"
+                cx="60"
+                cy="60"
+                r={RING_RADIUS}
+                strokeDasharray={RING_CIRCUMFERENCE}
+                strokeDashoffset={ringOffset}
+              />
+            </svg>
+            <div>
+              <strong>{formatTime(remainingSeconds)}</strong>
+              <span>REMAINING</span>
             </div>
-            <div className="room-camera-status">
-              <span>
-                <span
-                  className={`room-status-dot ${
-                    isCameraReady ? "room-status-dot--ready" : ""
-                  }`}
-                />
-                Camera {isCameraReady ? "active" : "waiting"}
-              </span>
-              <span>
-                {isComplete
-                  ? "Session ended"
-                  : isFaceDetectionLoading
-                  ? "Checking..."
-                  : faceDetectionError
-                    ? "Face check unavailable"
-                    : faceCount === 1
-                      ? "1 person"
-                      : faceCount === null
-                        ? "No face check"
-                        : `${faceCount} people`}
-              </span>
-            </div>
+          </div>
+        </div>
+
+        <div className="rm-grid">
+          {/* ================= MAIN STAGE ================= */}
+          <section className="rm-main">
+            {isComplete ? (
+              <div className="rm-complete">
+                <CheckCircle2 size={44} />
+                <p className="rm-eyebrow">INTERVIEW COMPLETE</p>
+                <h1>Thank you for your time.</h1>
+                <p>
+                  Your answers have been saved. Evaluation and reporting will
+                  be available in a later project stage.
+                </p>
+                <button
+                  type="button"
+                  className="rm-btn rm-btn--primary"
+                  onClick={() => navigate("/candidate/profile")}
+                >
+                  Return to profile
+                </button>
+              </div>
+            ) : !question ? (
+              <div className="rm-complete" role="status">
+                <LoaderCircle size={32} className="spin-icon" />
+                <p>Preparing your next question...</p>
+              </div>
+            ) : (
+              <>
+                {/* AI interviewer heading */}
+                <div className="rm-stage-head">
+                  <div
+                    className={`rm-avatar rm-avatar--${aiState.key} ${
+                      isAiSpeaking ? "rm-avatar--speaking" : ""
+                    }`}
+                    aria-hidden="true"
+                  >
+                    <span className="rm-avatar__ring rm-avatar__ring--1" />
+                    <span className="rm-avatar__ring rm-avatar__ring--2" />
+                    <span className="rm-avatar__ring rm-avatar__ring--3" />
+                    <span className="rm-avatar__core">
+                      <Bot size={30} strokeWidth={1.8} />
+                    </span>
+                  </div>
+
+                  <div className="rm-stage-head__text">
+                    <span className="rm-eyebrow">AI INTERVIEWER</span>
+                    <p>
+                      Question {question.question_index}
+                      <span> of {totalQuestions}</span>
+                    </p>
+                  </div>
+
+                  <div
+                    className={`rm-wave ${isAiSpeaking ? "rm-wave--on" : ""}`}
+                    aria-hidden="true"
+                  >
+                    {Array.from({ length: 9 }).map((_, index) => (
+                      <i key={index} style={{ "--i": index }} />
+                    ))}
+                  </div>
+
+                  <div className="rm-stage-head__right">
+                    <span
+                      className={`rm-pill rm-pill--${aiState.key}`}
+                      role="status"
+                    >
+                      <span className="rm-pill__dot" />
+                      {aiState.label}
+                    </span>
+                    <span className="rm-lang">{language.toUpperCase()}</span>
+                  </div>
+                </div>
+
+                {/* Question card */}
+                <section className="rm-question">
+                  <div className="rm-question__body">
+                    <div className="rm-question__meta">
+                      <span className="rm-chip rm-chip--topic">
+                        {question.topic}
+                      </span>
+                      {question.question_type && (
+                        <span className="rm-chip">
+                          {String(question.question_type).replace("_", " ")}
+                        </span>
+                      )}
+                      {question.difficulty && (
+                        <span
+                          className={`rm-chip rm-chip--${question.difficulty}`}
+                        >
+                          {question.difficulty}
+                        </span>
+                      )}
+                    </div>
+                    <h1>{question.question_text}</h1>
+                    {candidateLevel && (
+                      <p className="rm-question__hint">
+                        <Sparkles size={14} />
+                        Tailored to your resume ·{" "}
+                        {candidateLevel.isExperienced
+                          ? candidateLevel.detail
+                          : "Fresher level"}
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    className="rm-icon-btn"
+                    onClick={handlePlayQuestion}
+                    aria-label="Replay interview question"
+                    title="Replay question"
+                  >
+                    <Volume2 size={19} />
+                  </button>
+                </section>
+
+                {speechError ? (
+                  <p className="rm-note rm-note--error" role="status">
+                    {speechError}
+                  </p>
+                ) : speechStatus === "loading" ? (
+                  <p className="rm-note" role="status">
+                    Preparing question audio...
+                  </p>
+                ) : speechStatus === "spoken" ? (
+                  <p className="rm-note" role="status">
+                    Question read aloud. Use the speaker button to replay.
+                  </p>
+                ) : null}
+
+                {/* Answer panel */}
+                <section className="rm-answer">
+                  <label className="rm-answer__label" htmlFor="candidate-answer">
+                    YOUR ANSWER
+                    {isRecording && <span className="rm-live">LIVE</span>}
+                  </label>
+
+                  <textarea
+                    id="candidate-answer"
+                    className="rm-answer__input"
+                    placeholder={
+                      isRecording
+                        ? "Speak now — your words appear here..."
+                        : "Record an answer or type your response here..."
+                    }
+                    value={answer}
+                    onChange={(event) => setAnswer(event.target.value)}
+                    disabled={answerSubmitted || isSubmitting}
+                    rows={5}
+                  />
+
+                  <div className="rm-answer__status" aria-live="polite">
+                    {isRecording ? (
+                      <span className="rm-answer__rec">
+                        <span />
+                        Recording · Whisper updates every 5 seconds
+                      </span>
+                    ) : isTranscribing ? (
+                      <span>
+                        <LoaderCircle size={15} className="spin-icon" />
+                        Transcribing the last audio segment...
+                      </span>
+                    ) : transcript ? (
+                      <span>
+                        Transcript ready. Review or edit it before submitting.
+                      </span>
+                    ) : (
+                      <span>Audio is processed by Whisper in short segments.</span>
+                    )}
+                  </div>
+
+                  {transcriptionError && (
+                    <p className="rm-error" role="alert">
+                      {transcriptionError}
+                    </p>
+                  )}
+
+                  {hasFaceCountIssue && (
+                    <p className="rm-error" role="alert">
+                      {faceCount > 1
+                        ? "Please continue when only one person is visible."
+                        : "Please keep your face in view to continue."}
+                    </p>
+                  )}
+
+                  <div className="rm-actions">
+                    {!isRecording ? (
+                      <button
+                        type="button"
+                        className="rm-btn rm-btn--ghost"
+                        onClick={handleStartRecording}
+                        disabled={
+                          !isCameraReady ||
+                          !question ||
+                          answerSubmitted ||
+                          isSubmitting ||
+                          isQuestionAudioActive ||
+                          !isSingleCandidateVisible
+                        }
+                      >
+                        <Mic size={17} />
+                        Start recording
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="rm-btn rm-btn--danger"
+                        onClick={handleStopRecording}
+                      >
+                        <MicOff size={17} />
+                        Stop recording
+                      </button>
+                    )}
+
+                    {answerSubmitted ? (
+                      <button
+                        type="button"
+                        className="rm-btn rm-btn--primary"
+                        onClick={
+                          answeredCount >= MIN_ANSWERS_TO_FINISH
+                            ? handleFinishInterview
+                            : handleNextQuestion
+                        }
+                        disabled={isLoadingNext || !isSingleCandidateVisible}
+                      >
+                        {isLoadingNext ? (
+                          <LoaderCircle size={17} className="spin-icon" />
+                        ) : (
+                          <Send size={17} />
+                        )}
+                        {isLoadingNext
+                          ? "Preparing..."
+                          : answeredCount >= MIN_ANSWERS_TO_FINISH
+                            ? "Finish interview"
+                            : "Next question"}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="rm-btn rm-btn--primary"
+                        onClick={handleSubmitAnswer}
+                        disabled={!canSubmit || !isSingleCandidateVisible}
+                      >
+                        {isSubmitting ? (
+                          <LoaderCircle size={17} className="spin-icon" />
+                        ) : (
+                          <Send size={17} />
+                        )}
+                        {isSubmitting ? "Submitting..." : "Submit answer"}
+                      </button>
+                    )}
+                  </div>
+                </section>
+              </>
+            )}
           </section>
 
-          {hasFaceCountIssue && (
-            <div className="room-multiple-faces-warning" role="alert">
-              <AlertTriangle size={17} />
-              {faceCount > 1
-                ? "More than one person is visible. Please continue alone."
-                : "No person is visible. Keep your face in the camera."}
+          {/* ================= SIDE: camera + session ================= */}
+          <aside className="rm-side">
+            <section className="rm-card rm-camera">
+              <div className="rm-camera__frame">
+                {mediaStream && !isComplete ? (
+                  <video
+                    ref={videoRef}
+                    className="rm-camera__video"
+                    autoPlay
+                    muted
+                    playsInline
+                  />
+                ) : (
+                  <div className="rm-camera__placeholder">
+                    {isComplete ? (
+                      <CheckCircle2 size={24} />
+                    ) : (
+                      <LoaderCircle size={24} className="spin-icon" />
+                    )}
+                    <span>
+                      {isComplete
+                        ? "Camera stopped"
+                        : cameraError || "Connecting camera..."}
+                    </span>
+                  </div>
+                )}
+
+                {mediaStream && !isComplete && (
+                  <span
+                    className={`rm-camera__scan ${
+                      isSingleCandidateVisible ? "is-ok" : ""
+                    }`}
+                    aria-hidden="true"
+                  />
+                )}
+
+                {isRecording && (
+                  <span className="rm-rec">
+                    <span />
+                    REC
+                  </span>
+                )}
+              </div>
+              <div className="rm-camera__status">
+                <span className="rm-camera__state">
+                  <span
+                    className={`rm-dot ${isCameraReady ? "rm-dot--ready" : ""}`}
+                  />
+                  Camera {isCameraReady ? "active" : "waiting"}
+                </span>
+                <span className="rm-camera__faces">
+                  {isComplete
+                    ? "Session ended"
+                    : isFaceDetectionLoading
+                    ? "Checking..."
+                    : faceDetectionError
+                      ? "Face check unavailable"
+                      : faceCount === 1
+                        ? "1 person"
+                        : faceCount === null
+                          ? "No face check"
+                          : `${faceCount} people`}
+                </span>
+              </div>
+            </section>
+
+            {/* Control dock (sits under the camera) */}
+            {!isComplete && question && (
+            <div className="rm-dock" aria-label="Interview controls">
+              <button
+                type="button"
+                className={`rm-dock__btn ${
+                  !isMicEnabled ? "rm-dock__btn--muted" : ""
+                }`}
+                onClick={handleToggleMicrophone}
+                aria-label={isMicEnabled ? "Mute microphone" : "Unmute microphone"}
+                title={isMicEnabled ? "Mute microphone" : "Unmute microphone"}
+              >
+                {isMicEnabled ? <Mic size={18} /> : <MicOff size={18} />}
+                <span>Mic</span>
+              </button>
+
+              <button
+                type="button"
+                className={`rm-dock__btn ${
+                  !isCameraEnabled ? "rm-dock__btn--muted" : ""
+                }`}
+                onClick={handleToggleCamera}
+                aria-label={isCameraEnabled ? "Turn camera off" : "Turn camera on"}
+                title={isCameraEnabled ? "Turn camera off" : "Turn camera on"}
+              >
+                {isCameraEnabled ? <Camera size={18} /> : <CameraOff size={18} />}
+                <span>Camera</span>
+              </button>
+
+              <button
+                type="button"
+                className={`rm-dock__btn ${
+                  isSpeakerMuted ? "rm-dock__btn--muted" : ""
+                }`}
+                onClick={handleToggleSpeaker}
+                aria-label={isSpeakerMuted ? "Enable speaker" : "Mute speaker"}
+                title={isSpeakerMuted ? "Enable speaker" : "Mute speaker"}
+              >
+                {isSpeakerMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+                <span>Speaker</span>
+              </button>
+
+              <button
+                type="button"
+                className="rm-dock__btn rm-dock__btn--end"
+                onClick={() => {
+                  if (!canFinishInterview) {
+                    toast.info(
+                      `Finish becomes available after ${MIN_ANSWERS_TO_FINISH} answers or 10 minutes (${answeredCount}/${MIN_ANSWERS_TO_FINISH} answers).`
+                    );
+                    return;
+                  }
+                  void handleFinishInterview();
+                }}
+                aria-label="End interview"
+                title={
+                  canFinishInterview
+                    ? "End interview"
+                    : `Available after ${MIN_ANSWERS_TO_FINISH} answers or 10 minutes`
+                }
+              >
+                <PhoneOff size={18} />
+                <span>End</span>
+              </button>
             </div>
-          )}
+            )}
 
-          {(cameraError || faceDetectionError) && (
-            <p className="device-error" role="alert">
-              {cameraError || faceDetectionError}
-            </p>
-          )}
+            {hasFaceCountIssue && (
+              <div className="rm-alert" role="alert">
+                <AlertTriangle size={17} />
+                {faceCount > 1
+                  ? "More than one person is visible. Please continue alone."
+                  : "No person is visible. Keep your face in the camera."}
+              </div>
+            )}
 
-          <section className="room-progress-card">
-            <div className="room-timer-grid">
-              <div>
+            {(cameraError || faceDetectionError) && (
+              <p className="rm-error" role="alert">
+                {cameraError || faceDetectionError}
+              </p>
+            )}
+
+            <section className="rm-card rm-session">
+              <div className="rm-session__row">
                 <span>ELAPSED</span>
                 <strong>{formatTime(elapsedSeconds)}</strong>
               </div>
-              <div>
-                <span>REMAINING</span>
-                <strong>{formatTime(remainingSeconds)}</strong>
+              <div className="rm-session__row">
+                <span>TOTAL</span>
+                <strong>{formatTime(INTERVIEW_TARGET_SECONDS)}</strong>
               </div>
-            </div>
-            <div
-              className="room-progress-track"
-              role="progressbar"
-              aria-valuenow={questionIndex}
-              aria-valuemin={0}
-              aria-valuemax={session.total_questions}
-              aria-label="Interview question progress"
-            >
-              <span
-                style={{
-                  width: `${
-                    (questionIndex / session.total_questions) * 100
-                  }%`,
-                }}
-              />
-            </div>
-            <div className="room-question-count">
-              Q{questionIndex} asked
-              <span>
-                {questionIndex}/{session.total_questions}
-              </span>
-            </div>
-          </section>
+              <div className="rm-session__row">
+                <span>ANSWERED</span>
+                <strong>
+                  {answeredCount}/{MIN_ANSWERS_TO_FINISH}
+                </strong>
+              </div>
+            </section>
 
-          <div className="room-role-chip">
-            <ShieldCheck size={16} />
-            {session.role || "AI Interview"}
-          </div>
-        </aside>
-
-        <section className="interview-room-main">
-          {isComplete ? (
-            <div className="room-complete-card">
-              <CheckCircle2 size={42} />
-              <p className="preparation-eyebrow">INTERVIEW COMPLETE</p>
-              <h1>Thank you for your time.</h1>
-              <p>
-                Your answers have been saved. Evaluation and reporting will
-                be available in a later project stage.
-              </p>
-              <button
-                type="button"
-                className="preparation-primary-button"
-                onClick={() => navigate("/candidate/profile")}
-              >
-                Return to profile
-              </button>
-            </div>
-          ) : !question ? (
-            <div className="room-complete-card" role="status">
-              <LoaderCircle size={32} className="spin-icon" />
-              <p>Preparing your next question...</p>
-            </div>
-          ) : (
-            <>
-              <div className="room-ai-heading">
-                <div className="room-ai-avatar">
-                  <Sparkles size={20} />
-                </div>
-                <div>
-                  <span>AI INTERVIEWER</span>
-                  <p>Question {question.question_index}</p>
-                </div>
-                <div className="room-ai-heading__actions">
-                  <span className="room-language-badge">
-                    {language.toUpperCase()}
-                  </span>
-                  {speechStatus === "speaking" && (
-                    <span className="room-speech-status" role="status">
-                      AI speaking
-                    </span>
+            {candidateLevel && (
+              <section className="rm-card rm-level">
+                <div
+                  className={`rm-level__icon ${
+                    candidateLevel.isExperienced ? "rm-level__icon--exp" : ""
+                  }`}
+                >
+                  {candidateLevel.isExperienced ? (
+                    <Briefcase size={18} />
+                  ) : (
+                    <GraduationCap size={18} />
                   )}
-                  {isRecording ? (
-                    <span className="room-speech-status room-speech-status--listening" role="status">
-                      Listening
-                    </span>
-                  ) : isTranscribing ? (
-                    <span className="room-speech-status" role="status">
-                      Transcribing
-                    </span>
-                  ) : null}
                 </div>
-              </div>
-
-              <section className="room-question-card">
-                <div>
-                  <p className="preparation-eyebrow">{question.topic}</p>
-                  <h1>{question.question_text}</h1>
+                <div className="rm-level__body">
+                  <span>PROFILE FROM RESUME</span>
+                  <strong>{candidateLevel.title}</strong>
+                  <em>{candidateLevel.detail}</em>
                 </div>
-                <button
-                  type="button"
-                  className="room-question-audio"
-                  onClick={handlePlayQuestion}
-                  aria-label="Replay interview question"
-                  title="Replay question"
-                >
-                  <Volume2 size={19} />
-                </button>
               </section>
-              {speechError ? (
-                <p className="room-speech-error" role="status">
-                  {speechError}
-                </p>
-              ) : speechStatus === "loading" ? (
-                <p className="room-speech-status" role="status">
-                  Preparing question audio...
-                </p>
-              ) : speechStatus === "spoken" ? (
-                <p className="room-speech-status" role="status">
-                  Question read aloud. Use the speaker button to replay.
-                </p>
-              ) : null}
+            )}
 
-              <label className="room-answer-label" htmlFor="candidate-answer">
-                YOUR ANSWER
-                {isRecording && <span className="room-live-indicator">LIVE</span>}
-              </label>
-
-              <textarea
-                id="candidate-answer"
-                className="room-answer-input"
-                placeholder={
-                  isRecording
-                    ? "Speak now — your words appear here..."
-                    : "Record an answer or type your response here..."
-                }
-                value={answer}
-                onChange={(event) => setAnswer(event.target.value)}
-                disabled={answerSubmitted || isSubmitting}
-                rows={5}
-              />
-
-              <div className="room-transcription-status" aria-live="polite">
-                {isRecording ? (
-                  <span className="room-recording-text">
-                    <span />
-                    Recording · Whisper updates every 5 seconds
-                  </span>
-                ) : isTranscribing ? (
-                  <span>
-                    <LoaderCircle size={15} className="spin-icon" />
-                    Transcribing the last audio segment...
-                  </span>
-                ) : transcript ? (
-                  <span>Transcript ready. Review or edit it before submitting.</span>
-                ) : (
-                  <span>Audio is processed by Whisper in short segments.</span>
-                )}
-              </div>
-
-              {transcriptionError && (
-                <p className="device-error" role="alert">
-                  {transcriptionError}
-                </p>
-              )}
-
-              {hasFaceCountIssue && (
-                <p className="face-count-warning" role="alert">
-                  {faceCount > 1
-                    ? "Please continue when only one person is visible."
-                    : "Please keep your face in view to continue."}
-                </p>
-              )}
-
-              <div className="room-answer-actions">
-                {!isRecording ? (
-                  <button
-                    type="button"
-                    className="room-record-button"
-                    onClick={handleStartRecording}
-                    disabled={
-                      !isCameraReady ||
-                      !question ||
-                      answerSubmitted ||
-                      isSubmitting ||
-                      isQuestionAudioActive ||
-                      !isSingleCandidateVisible
-                    }
-                  >
-                    <Mic size={17} />
-                    Start recording
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="room-record-button room-record-button--active"
-                    onClick={handleStopRecording}
-                  >
-                    <MicOff size={17} />
-                    Stop recording
-                  </button>
-                )}
-
-                {answerSubmitted ? (
-                  <button
-                    type="button"
-                    className="preparation-primary-button room-submit-button"
-                    onClick={
-                      answeredCount >= 5
-                        ? handleFinishInterview
-                        : handleNextQuestion
-                    }
-                    disabled={isLoadingNext || !isSingleCandidateVisible}
-                  >
-                    {isLoadingNext ? (
-                      <LoaderCircle size={17} className="spin-icon" />
-                    ) : (
-                      <Send size={17} />
-                    )}
-                    {isLoadingNext
-                      ? "Preparing..."
-                      : answeredCount >= 5
-                        ? "Finish interview"
-                        : "Next question"}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="preparation-primary-button room-submit-button"
-                    onClick={handleSubmitAnswer}
-                    disabled={!canSubmit || !isSingleCandidateVisible}
-                  >
-                    {isSubmitting ? (
-                      <LoaderCircle size={17} className="spin-icon" />
-                    ) : (
-                      <Send size={17} />
-                    )}
-                    {isSubmitting ? "Submitting..." : "Submit answer"}
-                  </button>
-                )}
-              </div>
-
-              <div className="room-control-dock" aria-label="Interview controls">
-                <button
-                  type="button"
-                  className={`room-control-button ${
-                    !isMicEnabled ? "room-control-button--muted" : ""
-                  }`}
-                  onClick={handleToggleMicrophone}
-                  aria-label={isMicEnabled ? "Mute microphone" : "Unmute microphone"}
-                  title={isMicEnabled ? "Mute microphone" : "Unmute microphone"}
-                >
-                  {isMicEnabled ? <Mic size={18} /> : <MicOff size={18} />}
-                  <span>Mic</span>
-                </button>
-
-                <button
-                  type="button"
-                  className={`room-control-button ${
-                    !isCameraEnabled ? "room-control-button--muted" : ""
-                  }`}
-                  onClick={handleToggleCamera}
-                  aria-label={isCameraEnabled ? "Turn camera off" : "Turn camera on"}
-                  title={isCameraEnabled ? "Turn camera off" : "Turn camera on"}
-                >
-                  {isCameraEnabled ? <Camera size={18} /> : <CameraOff size={18} />}
-                  <span>Camera</span>
-                </button>
-
-                <button
-                  type="button"
-                  className={`room-control-button ${
-                    isSpeakerMuted ? "room-control-button--muted" : ""
-                  }`}
-                  onClick={handleToggleSpeaker}
-                  aria-label={isSpeakerMuted ? "Enable speaker" : "Mute speaker"}
-                  title={isSpeakerMuted ? "Enable speaker" : "Mute speaker"}
-                >
-                  {isSpeakerMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
-                  <span>Speaker</span>
-                </button>
-
-                <button
-                  type="button"
-                  className="room-control-button room-control-button--end"
-                  onClick={() => {
-                    if (!canFinishInterview) {
-                      toast.info(
-                        `Finish becomes available after 5 answers or 15 minutes (${answeredCount}/5 answers).`
-                      );
-                      return;
-                    }
-                    void handleFinishInterview();
-                  }}
-                  aria-label="End interview"
-                  title={
-                    canFinishInterview
-                      ? "End interview"
-                      : "Available after 5 answers or 15 minutes"
-                  }
-                >
-                  <PhoneOff size={18} />
-                  <span>End</span>
-                </button>
-              </div>
-
-              <div className="room-privacy-note">
-                <Clock3 size={15} />
-                Audio chunks are sent to Groq Whisper for transcription and
-                are not stored by this app.
-              </div>
-            </>
-          )}
-        </section>
+            <div className="rm-privacy">
+              <Clock3 size={15} />
+              Audio chunks are sent to Groq Whisper for transcription and
+              are not stored by this app.
+            </div>
+          </aside>
+        </div>
       </section>
     </main>
   );

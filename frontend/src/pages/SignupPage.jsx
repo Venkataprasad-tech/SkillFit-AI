@@ -55,6 +55,96 @@ const SKILL_CATEGORIES = [
 ];
 
 
+// ==================================================
+// DECORATIVE ILLUSTRATION (pure SVG, no logic)
+// Styled by the .ill-* classes in auth.css
+// ==================================================
+
+const SignupIllustration = () => (
+  <svg
+    className="auth-illustration auth-illustration--signup"
+    viewBox="0 0 420 320"
+    role="img"
+    aria-label="A candidate profile being created"
+  >
+    <ellipse className="ill-floor-glow" cx="210" cy="292" rx="150" ry="12" />
+
+    {/* Profile card */}
+    <g className="ill-float">
+      <rect className="ill-dark" x="120" y="52" width="180" height="196" rx="18" />
+      <path
+        className="ill-ember-fill"
+        d="M120 70a18 18 0 0 1 18-18h144a18 18 0 0 1 18 18v16H120z"
+      />
+      <circle className="ill-dark" cx="210" cy="96" r="26" />
+      <path className="ill-line ill-blink" d="M200 92q3-4 6 0M214 92q3-4 6 0" />
+      <path className="ill-line" d="M203 103q7 6 14 0" />
+      <circle className="ill-cheek" cx="196" cy="100" r="3" />
+      <circle className="ill-cheek" cx="224" cy="100" r="3" />
+      <path className="ill-line" d="M168 142h84M184 156h52" />
+
+      {[
+        [176, 78],
+        [198, 60],
+        [220, 70],
+      ].map(([y, w]) => (
+        <g key={y}>
+          <rect className="ill-ember-fill" x="148" y={y} width="14" height="14" rx="4" />
+          <path className="ill-line" d={`M151 ${y + 7}l3 3 6-6`} />
+          <path className="ill-line" d={`M172 ${y + 7}h${w}`} />
+        </g>
+      ))}
+    </g>
+
+    {/* Floating ID badge + shield + sparkles */}
+    <g className="ill-float ill-float--b">
+      <g transform="rotate(10 346 131)">
+        <rect className="ill-dark" x="318" y="96" width="56" height="70" rx="9" />
+        <path
+          className="ill-ember-fill"
+          d="M318 105a9 9 0 0 1 9-9h38a9 9 0 0 1 9 9v7h-56z"
+        />
+        <circle className="ill-line" cx="346" cy="134" r="9" />
+        <path className="ill-line" d="M330 154h32" />
+      </g>
+
+      <path
+        className="ill-dark"
+        d="M62 108l28 10v28q0 26-28 38-28-12-28-38v-28z"
+      />
+      <path className="ill-check" d="M49 144l9 9 15-17" />
+
+      <path
+        className="ill-ember-fill ill-twinkle"
+        d="M92 56l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"
+      />
+      <path className="ill-line ill-twinkle" d="M330 60l6 6M336 60l-6 6" />
+      <circle className="ill-ember-fill" cx="104" cy="200" r="3.5" />
+      <path className="ill-ember-fill" d="M318 214l7 0-3.5-7z" />
+    </g>
+
+    {/* Resume + pencil */}
+    <g className="ill-float">
+      <rect className="ill-dark" x="52" y="214" width="46" height="58" rx="6" />
+      <path className="ill-ember-fill" d="M84 214h8a6 6 0 0 1 6 6v8z" />
+      <path className="ill-line" d="M62 238h26M62 248h20M62 258h24" />
+
+      <rect
+        className="ill-ember-fill ill-line"
+        x="318"
+        y="224"
+        width="9"
+        height="40"
+        rx="2"
+        transform="rotate(32 322 244)"
+      />
+    </g>
+
+    <path className="ill-line ill-ground" d="M40 288h130M186 288h194" />
+  </svg>
+);
+
+
 const SignupPage = () => {
   const navigate = useNavigate();
 
@@ -329,13 +419,17 @@ const handleSubmit = async (event) => {
 
       <section className="auth-shell auth-shell--signup">
 
-        <div className="auth-card auth-card--signup">
+        <div className="auth-card auth-card--signup auth-card--flip">
 
-          {/* Left visual */}
+          {/* Visual panel (shown on the right on desktop) */}
 
           <aside className="auth-card__visual">
 
             <div className="auth-card__visual-orb" />
+
+            {/* Illustration */}
+
+            <SignupIllustration />
 
             <div className="auth-card__eyebrow">
               <Sparkles size={14} />

@@ -1,12 +1,25 @@
-
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { FileText, Upload, X } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  FileText,
+  FolderOpen,
+  Loader2,
+  ShieldCheck,
+  Sparkles,
+  Upload,
+  X,
+} from "lucide-react";
 
 import {
   getMyResumes,
   uploadResume,
 } from "../../services/resumeService";
+
+// NOTE: all class names use the new "sfd-" namespace, so no old
+// ".interview-dialog__*" CSS can override this dialog any more.
+// Make sure ../../styles/InterviewDialog.css is the NEW file.
 
 const MAX_SIZE = 5 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = [".pdf", ".docx", ".txt"];
@@ -36,6 +49,25 @@ const getErrorMessage = (error) => {
   return "Something went wrong. Please try again.";
 };
 
+const getExtension = (name = "") => {
+  const dotIndex = name.lastIndexOf(".");
+  return dotIndex >= 0 ? name.slice(dotIndex).toLowerCase() : "";
+};
+
+const formatSize = (bytes) => {
+  if (bytes < 1024 * 1024) {
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  }
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
+
+// Moves the soft "glass light" on a card to follow the pointer.
+const trackPointer = (event) => {
+  const rect = event.currentTarget.getBoundingClientRect();
+  event.currentTarget.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+  event.currentTarget.style.setProperty("--my", `${event.clientY - rect.top}px`);
+};
+
 const StartInterviewDialog = ({
   open,
   onClose,
@@ -50,9 +82,11 @@ const StartInterviewDialog = ({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [dragActive, setDragActive] = useState(false);
 
   const fileInputRef = useRef(null);
   const submissionLock = useRef(false);
+  const closeRef = useRef(() => {});
 
   // Fetch saved resumes whenever the dialog opens.
   useEffect(() => {
@@ -105,11 +139,30 @@ const StartInterviewDialog = ({
     };
   }, [open, preferredResumeId]);
 
+  // Lock page scroll and let Escape close the dialog while it is open.
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") closeRef.current();
+    };
+    window.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
   const resetDialog = () => {
     setError("");
     setFile(null);
     setUploadProgress(0);
     setBusy(false);
+    setDragActive(false);
     submissionLock.current = false;
 
     if (fileInputRef.current) {
@@ -123,43 +176,70 @@ const StartInterviewDialog = ({
     onClose();
   };
 
-  const handleFileChange = (event) => {
-    const selected = event.target.files?.[0];
+  // Keep the latest close handler available to the Escape listener.
+  // (Refs must be updated in an effect, not during render.)
+  useEffect(() => {
+    closeRef.current = handleClose;
+  });
 
+  // Shared validation for the file picker and drag-and-drop.
+  const acceptFile = (selected) => {
     setError("");
     setFile(null);
     setUploadProgress(0);
 
-    if (!selected) return;
+    if (!selected) return false;
 
-    const dotIndex = selected.name.lastIndexOf(".");
-    const extension =
-      dotIndex >= 0
-        ? selected.name.slice(dotIndex).toLowerCase()
-        : "";
-
-    if (!ALLOWED_EXTENSIONS.includes(extension)) {
+    if (!ALLOWED_EXTENSIONS.includes(getExtension(selected.name))) {
       setError("Choose a PDF, DOCX, or TXT resume.");
-
-      event.target.value = "";
-      return;
+      return false;
     }
 
     if (selected.size === 0) {
       setError("The selected file is empty.");
-
-      event.target.value = "";
-      return;
+      return false;
     }
 
     if (selected.size > MAX_SIZE) {
       setError("The maximum file size is 5 MB.");
-
-      event.target.value = "";
-      return;
+      return false;
     }
 
     setFile(selected);
+    return true;
+  };
+
+  const handleFileChange = (event) => {
+    const accepted = acceptFile(event.target.files?.[0]);
+
+    if (!accepted) {
+      event.target.value = "";
+    }
+  };
+
+  const handleDrop = (event) => {
+    event.preventDefault();
+    setDragActive(false);
+
+    if (busy) return;
+
+    acceptFile(event.dataTransfer?.files?.[0]);
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  const handleRemoveFile = () => {
+    if (busy) return;
+
+    setFile(null);
+    setError("");
+    setUploadProgress(0);
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
   };
 
   const handleProceed = async () => {
@@ -169,7 +249,6 @@ const StartInterviewDialog = ({
 
     let chosenResume = null;
 
-    // Validate the existing-resume selection.
     if (mode === "existing") {
       chosenResume = resumes.find(
         (resume) => resume.id === selectedId
@@ -183,7 +262,6 @@ const StartInterviewDialog = ({
       }
     }
 
-    // Validate the new-resume selection.
     if (mode === "new" && !file) {
       setError("Choose a resume file before continuing.");
       return;
@@ -196,7 +274,6 @@ const StartInterviewDialog = ({
       if (mode === "new") {
         setUploadProgress(0);
 
-        // Upload the file and persist it through the existing API.
         chosenResume = await uploadResume(file, setUploadProgress);
 
         if (!chosenResume?.id) {
@@ -205,7 +282,6 @@ const StartInterviewDialog = ({
           );
         }
 
-        // Refresh the profile's saved-resume list.
         const updatedResumes = await getMyResumes();
 
         setResumes(
@@ -224,8 +300,6 @@ const StartInterviewDialog = ({
         throw new Error("A valid resume must be selected.");
       }
 
-      // Pass the full resume object to the parent.
-      // The parent can use chosenResume.id to start the interview.
       if (typeof onProceed !== "function") {
         throw new Error(
           "Interview navigation has not been configured."
@@ -258,83 +332,146 @@ const StartInterviewDialog = ({
 
   return createPortal((
     <div
-      className="interview-dialog__backdrop"
+      className="sfd-backdrop"
       onMouseDown={(event) => {
-        if (
-          event.target === event.currentTarget &&
-          !busy
-        ) {
+        if (event.target === event.currentTarget && !busy) {
           handleClose();
         }
       }}
     >
       <section
-        className="interview-dialog"
+        className="sfd"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="interview-dialog-title"
+        aria-labelledby="sfd-title"
+        aria-describedby="sfd-description"
       >
+        {/* glowing horizon arc + light beams (decorative) */}
+        <div className="sfd__sky" aria-hidden="true">
+          <span className="sfd__beam sfd__beam--a" />
+          <span className="sfd__beam sfd__beam--b" />
+          <span className="sfd__arc" />
+          <span className="sfd__arc-glow" />
+        </div>
+
         <button
           type="button"
-          className="interview-dialog__close"
+          className="sfd__close"
           onClick={handleClose}
           disabled={busy}
           aria-label="Close dialog"
         >
-          <X size={20} />
+          <X size={17} />
         </button>
 
-        <h2 id="interview-dialog-title">
-          Start your AI interview
-        </h2>
+        {/* ---------- HEADER (centered, like the hero in the reference) ---------- */}
+        <header className="sfd__header">
+          <span className="sfd__pill">
+            <b>Step 1 of 3</b>
+            <i>
+              <Sparkles size={12} />
+              Choose resume
+            </i>
+          </span>
 
-        <p>
-          Proceed to use an existing resume in your profile
-          or upload a new resume.
-        </p>
+          <h2 id="sfd-title">
+            Start your <span>AI interview</span>
+          </h2>
 
-        {loading ? (
-          <p>Loading your saved resumes...</p>
-        ) : (
-          <>
-            {/* Existing resume option */}
-            <label className="interview-dialog__option">
-              <input
-                type="radio"
-                name="resume-mode"
-                value="existing"
-                checked={mode === "existing"}
-                onChange={() => {
-                  setMode("existing");
-                  setError("");
-                }}
-                disabled={resumes.length === 0 || busy}
-              />
+          <p id="sfd-description">
+            Pick the resume SkillFit AI should use to shape your
+            questions.
+          </p>
+        </header>
 
-              <span>
-                <strong>Use existing resume</strong>
-                <small>
-                  Select a resume already saved in your profile.
-                </small>
-              </span>
-            </label>
+        {/* ---------- SOURCE SWITCH ---------- */}
+        <div
+          className="sfd__tabs"
+          data-mode={mode}
+          role="radiogroup"
+          aria-label="Resume source"
+        >
+          <span className="sfd__tabs-thumb" aria-hidden="true" />
 
-            {mode === "existing" && (
-              <div className="interview-dialog__resume-list">
-                {resumes.length === 0 ? (
-                  <p>
-                    No saved resumes. Choose the upload option.
-                  </p>
-                ) : (
-                  resumes.map((resume) => (
+          <label
+            className={`sfd__tab ${mode === "existing" ? "is-active" : ""} ${
+              resumes.length === 0 ? "is-disabled" : ""
+            }`}
+          >
+            <input
+              type="radio"
+              name="resume-mode"
+              value="existing"
+              checked={mode === "existing"}
+              onChange={() => {
+                setMode("existing");
+                setError("");
+              }}
+              disabled={resumes.length === 0 || busy}
+            />
+            <FolderOpen size={15} />
+            <span>Saved resumes</span>
+            <em>{resumes.length}</em>
+          </label>
+
+          <label
+            className={`sfd__tab ${mode === "new" ? "is-active" : ""}`}
+          >
+            <input
+              type="radio"
+              name="resume-mode"
+              value="new"
+              checked={mode === "new"}
+              onChange={() => {
+                setMode("new");
+                setError("");
+              }}
+              disabled={busy}
+            />
+            <Upload size={15} />
+            <span>Upload new</span>
+          </label>
+        </div>
+
+        {/* ---------- PANEL ---------- */}
+        <div className="sfd__panel" key={mode}>
+          {loading ? (
+            <div
+              className="sfd__skeleton"
+              role="status"
+              aria-label="Loading your saved resumes"
+            >
+              <span />
+              <span />
+            </div>
+          ) : mode === "existing" ? (
+            <div
+              className="sfd__cards"
+              role="radiogroup"
+              aria-label="Saved resumes"
+            >
+              {resumes.length === 0 ? (
+                <p className="sfd__empty">
+                  No saved resumes yet. Switch to “Upload new” to add one.
+                </p>
+              ) : (
+                resumes.map((resume, index) => {
+                  const selected = selectedId === resume.id;
+                  const extension = getExtension(resume.file_name)
+                    .replace(".", "")
+                    .toUpperCase();
+
+                  return (
                     <label
-                      className="interview-dialog__resume"
+                      className={`sfd__card ${selected ? "is-selected" : ""}`}
                       key={resume.id}
+                      style={{ "--i": index }}
+                      onMouseMove={trackPointer}
                     >
                       <input
                         type="radio"
                         name="selected-resume"
-                        checked={selectedId === resume.id}
+                        checked={selected}
                         onChange={() => {
                           setSelectedId(resume.id);
                           setError("");
@@ -342,112 +479,148 @@ const StartInterviewDialog = ({
                         disabled={busy}
                       />
 
-                      <FileText size={19} />
+                      <span className="sfd__card-top">
+                        <span className="sfd__card-icon">
+                          <FileText size={19} />
+                        </span>
 
-                      <span>{resume.file_name}</span>
+                        <span className="sfd__card-meta">
+                          {extension && (
+                            <span className="sfd__badge">{extension}</span>
+                          )}
+                          <span className="sfd__check" aria-hidden="true">
+                            <Check size={13} strokeWidth={3} />
+                          </span>
+                        </span>
+                      </span>
+
+                      <span className="sfd__card-name">
+                        {resume.file_name}
+                      </span>
+
+                      <span className="sfd__card-hint">
+                        {selected ? "Selected for this interview" : "Tap to select"}
+                      </span>
                     </label>
-                  ))
-                )}
-              </div>
-            )}
+                  );
+                })
+              )}
+            </div>
+          ) : file ? (
+            <div className="sfd__file">
+              <span className="sfd__card-icon">
+                <FileText size={19} />
+              </span>
 
-            {/* Upload new resume option */}
-            <label className="interview-dialog__option">
+              <div className="sfd__file-info">
+                <strong>{file.name}</strong>
+                <span>{formatSize(file.size)} · ready to upload</span>
+              </div>
+
+              <button
+                type="button"
+                className="sfd__file-remove"
+                onClick={handleRemoveFile}
+                disabled={busy}
+                aria-label="Remove selected file"
+              >
+                <X size={15} />
+              </button>
+            </div>
+          ) : (
+            <label
+              className={`sfd__drop ${dragActive ? "is-dragging" : ""}`}
+              htmlFor="sfd-resume-file"
+              onMouseMove={trackPointer}
+              onDragOver={(event) => {
+                event.preventDefault();
+                if (!busy) setDragActive(true);
+              }}
+              onDragLeave={() => setDragActive(false)}
+              onDrop={handleDrop}
+            >
+              <span className="sfd__drop-icon">
+                <Upload size={22} />
+              </span>
+              <strong>
+                {dragActive ? "Drop your resume here" : "Choose resume file"}
+              </strong>
+              <span>or drag and drop it here</span>
+              <small>PDF, DOCX or TXT · up to 5 MB</small>
+
               <input
-                type="radio"
-                name="resume-mode"
-                value="new"
-                checked={mode === "new"}
-                onChange={() => {
-                  setMode("new");
-                  setError("");
-                }}
+                ref={fileInputRef}
+                id="sfd-resume-file"
+                type="file"
+                accept=".pdf,.docx,.txt"
+                onChange={handleFileChange}
                 disabled={busy}
               />
-
-              <span>
-                <strong>Upload new resume</strong>
-                <small>
-                  Upload a new PDF, DOCX, or TXT file.
-                </small>
-              </span>
             </label>
+          )}
 
-            {mode === "new" && (
-              <div className="interview-dialog__upload">
-                <Upload size={20} />
-
-                <div>
-                  <label htmlFor="interview-resume-file">
-                    Choose resume file
-                  </label>
-
-                  <input
-                    ref={fileInputRef}
-                    id="interview-resume-file"
-                    type="file"
-                    accept=".pdf,.docx,.txt"
-                    onChange={handleFileChange}
-                    disabled={busy}
-                  />
-                </div>
-              </div>
-            )}
-
-            {mode === "new" && file && (
-              <p className="interview-dialog__file-name">
-                Selected: {file.name}
-              </p>
-            )}
-
-            {mode === "new" && busy && (
+          {mode === "new" && busy && (
+            <div
+              className="sfd__progress"
+              role="progressbar"
+              aria-valuenow={uploadProgress}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Resume upload progress"
+            >
               <div
-                className="resume-upload__progress"
-                role="progressbar"
-                aria-valuenow={uploadProgress}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-label="Resume upload progress"
-              >
-                <div
-                  className="resume-upload__progress-bar"
-                  style={{ width: `${uploadProgress}%` }}
-                />
-              </div>
-            )}
-          </>
-        )}
+                className="sfd__progress-bar"
+                style={{ width: `${uploadProgress}%` }}
+              />
+            </div>
+          )}
+        </div>
 
         {error && (
-          <p
-            className="resume-upload__message resume-upload__message--error"
-            role="alert"
-          >
+          <p className="sfd__error" role="alert">
             {error}
           </p>
         )}
 
-        <div className="interview-dialog__actions">
-          <button
-            type="button"
-            onClick={handleClose}
-            disabled={busy}
-          >
-            Cancel
-          </button>
+        {/* ---------- FOOTER ---------- */}
+        <footer className="sfd__footer">
+          <div className="sfd__actions">
+            <button
+              type="button"
+              className="sfd__cancel"
+              onClick={handleClose}
+              disabled={busy}
+            >
+              Cancel
+            </button>
 
-          <button
-            type="button"
-            onClick={handleProceed}
-            disabled={!canContinue}
-          >
-            {busy
-              ? mode === "new"
-                ? "Uploading / preparing..."
-                : "Preparing interview..."
-              : "Continue"}
-          </button>
-        </div>
+            <button
+              type="button"
+              className="sfd__continue"
+              onClick={handleProceed}
+              disabled={!canContinue}
+            >
+              {busy ? (
+                <>
+                  <Loader2 size={16} className="sfd__spin" />
+                  {mode === "new"
+                    ? "Uploading / preparing..."
+                    : "Preparing interview..."}
+                </>
+              ) : (
+                <>
+                  Continue
+                  <ArrowRight size={16} />
+                </>
+              )}
+            </button>
+          </div>
+
+          <p className="sfd__privacy">
+            <ShieldCheck size={14} />
+            Your resume is only used for this assessment.
+          </p>
+        </footer>
       </section>
     </div>
   ), document.body);
